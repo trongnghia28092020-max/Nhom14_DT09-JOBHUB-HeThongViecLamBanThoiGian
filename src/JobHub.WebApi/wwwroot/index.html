@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <meta name="description" content="Tìm việc bán thời gian phù hợp và quản lý hồ sơ ứng tuyển cùng JobHub.">
+  <title>JobHub — Việc làm bán thời gian</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="JobHub trang chủ">
+      <span class="brand-mark">J</span>
+      <span>Job<span class="brand-accent">Hub</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Điều hướng chính">
+      <button class="nav-link is-active" data-nav="jobs">Việc làm</button>
+      <button class="nav-link role-nav" data-nav="student" hidden>Sinh viên</button>
+      <button class="nav-link role-nav" data-nav="employer" hidden>Nhà tuyển dụng</button>
+      <button class="nav-link role-nav" data-nav="admin" hidden>Quản trị</button>
+    </nav>
+    <div class="session-area">
+      <span id="sessionLabel" class="session-label">Khách</span>
+      <button id="authButton" class="button button-outline button-small">Đăng nhập</button>
+      <button id="logoutButton" class="button button-quiet button-small" hidden>Đăng xuất</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <section id="problemAlert" class="problem-alert" role="alert" hidden>
+      <div class="problem-heading">
+        <strong id="problemTitle"></strong>
+        <button id="dismissProblem" class="icon-button" aria-label="Đóng thông báo">×</button>
+      </div>
+      <p id="problemDetail"></p>
+      <ul id="problemErrors"></ul>
+      <small id="problemTrace"></small>
+    </section>
+
+    <section id="jobsScreen" class="screen is-active" data-screen="jobs">
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">Cơ hội linh hoạt, bắt đầu từ hôm nay</span>
+          <h1>Tìm việc bán thời gian<br><span>hợp với lịch của bạn.</span></h1>
+          <p>Khám phá công việc đã được kiểm duyệt, ứng tuyển trực tuyến và theo dõi tiến trình ngay tại JobHub.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#jobSearch">Khám phá việc làm <span aria-hidden="true">↓</span></a>
+            <button class="button button-white" data-nav="auth" data-auth-tab="register">Tạo tài khoản miễn phí</button>
+          </div>
+          <div class="hero-proof"><span class="proof-dot"></span> Tin đăng công khai đã qua kiểm duyệt</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orbit orbit-one"></div>
+          <div class="hero-orbit orbit-two"></div>
+          <div class="hero-card hero-card-main">
+            <span class="hero-card-icon">✦</span>
+            <div><strong>Công việc phù hợp</strong><small>Chọn ca làm theo lịch của bạn</small></div>
+          </div>
+          <div class="hero-card hero-card-float">
+            <span class="status-pulse"></span>
+            <div><strong>Ứng tuyển dễ dàng</strong><small>Theo dõi từng bước rõ ràng</small></div>
+          </div>
+          <div class="hero-sparkle sparkle-one">✳</div>
+          <div class="hero-sparkle sparkle-two">✦</div>
+        </div>
+      </div>
+
+      <div class="content-wrap">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow eyebrow-dark">JOBHUB MARKETPLACE</span>
+            <h2>Công việc đang tuyển</h2>
+            <p>Tìm kiếm trong những tin tuyển dụng đang mở và đã được duyệt.</p>
+          </div>
+          <span id="jobCount" class="result-count"></span>
+        </div>
+
+        <form id="jobSearch" class="search-panel">
+          <label class="field search-field">
+            <span>Từ khóa</span>
+            <span class="input-icon">⌕</span>
+            <input name="search" type="search" placeholder="Tên công việc, kỹ năng..." maxlength="200">
+          </label>
+          <label class="field">
+            <span>Khu vực</span>
+            <input name="district" type="text" placeholder="Quận, thành phố..." maxlength="200">
+          </label>
+          <label class="field">
+            <span>Ca làm</span>
+            <input name="shift" type="text" placeholder="Ví dụ: EVENING" maxlength="100">
+          </label>
+          <label class="field salary-field">
+            <span>Lương từ (₫)</span>
+            <input name="minSalary" type="number" min="0" step="1000" placeholder="Tối thiểu">
+          </label>
+          <label class="field salary-field">
+            <span>Đến (₫)</span>
+            <input name="maxSalary" type="number" min="0" step="1000" placeholder="Tối đa">
+          </label>
+          <button class="button button-primary search-submit" type="submit">Tìm việc <span aria-hidden="true">→</span></button>
+        </form>
+
+        <div id="jobList" class="job-grid" aria-live="polite"></div>
+        <div id="jobEmpty" class="empty-state" hidden>
+          <span class="empty-icon">⌕</span>
+          <h3>Chưa tìm thấy công việc phù hợp</h3>
+          <p>Thử điều chỉnh từ khóa hoặc bộ lọc của bạn.</p>
+        </div>
+        <div class="pagination">
+          <button id="previousPage" class="button button-outline" disabled>← Trang trước</button>
+          <span id="pageLabel"></span>
+          <button id="nextPage" class="button button-outline" disabled>Trang tiếp →</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="authScreen" class="screen content-wrap auth-screen" data-screen="auth">
+      <div class="auth-intro">
+        <span class="eyebrow eyebrow-dark">CHÀO MỪNG ĐẾN JOBHUB</span>
+        <h1>Mở ra cơ hội<br><span>theo cách của bạn.</span></h1>
+        <p>Sinh viên tìm việc, nhà tuyển dụng tìm cộng sự. Đăng nhập để tiếp tục hành trình.</p>
+        <div class="auth-note"><span>🔒</span><span>Phiên đăng nhập được bảo vệ bằng access token ngắn hạn và refresh cookie HttpOnly.</span></div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button id="loginTab" class="auth-tab is-active" role="tab" aria-selected="true">Đăng nhập</button>
+          <button id="registerTab" class="auth-tab" role="tab" aria-selected="false">Tạo tài khoản</button>
+        </div>
+        <form id="loginForm" class="form-stack">
+          <div>
+            <h2>Rất vui được gặp bạn</h2>
+            <p class="form-subtitle">Đăng nhập để truy cập không gian JobHub.</p>
+          </div>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="username" required maxlength="256"></label>
+          <label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="button button-primary button-full" type="submit">Đăng nhập <span aria-hidden="true">→</span></button>
+          <p class="auth-footnote">Admin đăng nhập bằng tài khoản được quản trị viên cấp; không thể tự đăng ký vai trò Admin.</p>
+        </form>
+        <form id="registerForm" class="form-stack" hidden>
+          <div>
+            <h2>Tạo tài khoản JobHub</h2>
+            <p class="form-subtitle">Bắt đầu miễn phí với vai trò phù hợp.</p>
+          </div>
+          <label class="field"><span>Bạn là</span>
+            <select name="accountType" required>
+              <option value="Student">Sinh viên</option>
+              <option value="Employer">Nhà tuyển dụng</option>
+            </select>
+          </label>
+          <div class="field-row">
+            <label class="field"><span>Họ và tên</span><input name="fullName" type="text" required maxlength="200"></label>
+            <label class="field"><span>Số điện thoại</span><input name="phoneNumber" type="tel" required maxlength="30"></label>
+          </div>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required maxlength="256"></label>
+          <label class="field"><span>Mật khẩu</span><input name="password" type="password" autocomplete="new-password" required minlength="10" aria-describedby="passwordHelp"></label>
+          <small id="passwordHelp" class="field-help">Ít nhất 10 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</small>
+          <div id="employerFields" class="form-stack compact-fields" hidden>
+            <label class="field"><span>Tên doanh nghiệp</span><input name="companyName" type="text" maxlength="200"></label>
+            <label class="field"><span>Mã số thuế</span><input name="taxCode" type="text" maxlength="50"></label>
+          </div>
+          <button class="button button-primary button-full" type="submit">Tạo tài khoản <span aria-hidden="true">→</span></button>
+          <p class="auth-footnote">Bằng việc đăng ký, bạn đồng ý sử dụng thông tin chính xác và tuân thủ quy định JobHub.</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="studentScreen" class="screen content-wrap dashboard-screen" data-screen="student">
+      <div class="dashboard-header">
+        <div><span class="eyebrow eyebrow-dark">KHÔNG GIAN SINH VIÊN</span><h1>Hồ sơ ứng tuyển</h1><p>Theo dõi tiến trình và lịch phỏng vấn của bạn.</p></div>
+        <button class="button button-outline" data-nav="jobs">Khám phá việc làm <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="studentApplications" class="stack-list"></div>
+      <div id="studentEmpty" class="empty-state" hidden><span class="empty-icon">◎</span><h3>Chưa có hồ sơ ứng tuyển</h3><p>Khám phá việc làm và gửi hồ sơ đầu tiên của bạn.</p><button class="button button-primary" data-nav="jobs">Tìm việc ngay</button></div>
+    </section>
+
+    <section id="employerScreen" class="screen content-wrap dashboard-screen" data-screen="employer">
+      <div class="dashboard-header">
+        <div><span class="eyebrow eyebrow-dark">KHÔNG GIAN NHÀ TUYỂN DỤNG</span><h1>Quản lý tuyển dụng</h1><p>Tạo tin, xem ứng viên và xử lý theo đúng quy trình BR-02.</p></div>
+      </div>
+      <div class="employer-layout">
+        <div class="dashboard-column">
+          <article class="panel-card">
+            <div class="panel-heading"><div><span class="eyebrow eyebrow-dark">TIN TUYỂN DỤNG</span><h2 id="jobFormTitle">Tạo tin mới</h2></div><span class="panel-icon">＋</span></div>
+            <form id="employerJobForm" class="form-stack">
+              <input name="jobId" type="hidden">
+              <label class="field"><span>Tiêu đề công việc</span><input name="title" required maxlength="200"></label>
+              <label class="field"><span>Mô tả công việc</span><textarea name="description" rows="4" required></textarea></label>
+              <div class="field-row">
+                <label class="field"><span>Ca làm</span><input name="shiftType" placeholder="Ví dụ: EVENING" required maxlength="100"></label>
+                <label class="field"><span>Địa điểm</span><input name="workLocation" required maxlength="500"></label>
+              </div>
+              <div class="field-row three-fields">
+                <label class="field"><span>Lương tối thiểu (₫)</span><input name="salaryMin" type="number" min="0" step="1000" required></label>
+                <label class="field"><span>Lương tối đa (₫)</span><input name="salaryMax" type="number" min="0" step="1000" required></label>
+                <label class="field"><span>Số lượng</span><input name="headcount" type="number" min="1" step="1" value="1" required></label>
+              </div>
+              <label class="field"><span>Hạn nhận hồ sơ</span><input name="expireDate" type="datetime-local" required></label>
+              <label class="check-row"><input name="submitForReview" type="checkbox" checked><span>Gửi tin chờ Admin kiểm duyệt ngay</span></label>
+              <div class="form-actions"><button class="button button-primary" type="submit">Lưu tin</button><button id="cancelJobEdit" class="button button-quiet" type="button" hidden>Hủy chỉnh sửa</button></div>
+            </form>
+          </article>
+        </div>
+        <div class="dashboard-column">
+          <article class="panel-card">
+            <div class="panel-heading"><div><span class="eyebrow eyebrow-dark">TIN CỦA BẠN</span><h2>Danh sách tin đăng</h2></div><button id="refreshEmployerJobs" class="icon-button" aria-label="Tải lại tin đăng">↻</button></div>
+            <div id="employerJobs" class="compact-list"></div>
+            <div id="employerJobsEmpty" class="inline-empty" hidden>Chưa có tin đăng nào.</div>
+          </article>
+        </div>
+      </div>
+      <article id="applicationsPanel" class="panel-card applications-panel" hidden>
+        <div class="panel-heading"><div><span class="eyebrow eyebrow-dark">ỨNG VIÊN</span><h2 id="applicationsTitle">Hồ sơ ứng tuyển</h2></div><button id="closeApplications" class="icon-button" aria-label="Đóng danh sách ứng viên">×</button></div>
+        <div id="jobApplications" class="application-grid"></div>
+        <div id="jobApplicationsEmpty" class="inline-empty" hidden>Chưa có ứng viên cho tin này.</div>
+      </article>
+    </section>
+
+    <section id="adminScreen" class="screen content-wrap dashboard-screen" data-screen="admin">
+      <div class="dashboard-header">
+        <div><span class="eyebrow eyebrow-dark">JOBHUB MODERATION</span><h1>Hàng đợi kiểm duyệt</h1><p>Duyệt nội dung trước khi tin được hiển thị công khai (BR-01).</p></div>
+        <button id="refreshModeration" class="button button-outline">Tải lại hàng đợi <span aria-hidden="true">↻</span></button>
+      </div>
+      <div id="moderationQueue" class="moderation-grid"></div>
+      <div id="moderationEmpty" class="empty-state" hidden><span class="empty-icon">✓</span><h3>Hàng đợi đã được xử lý</h3><p>Hiện chưa có tin nào cần duyệt.</p></div>
+    </section>
+
+    <section id="interviewScreen" class="screen content-wrap interview-screen" data-screen="interview">
+      <div class="interview-card">
+        <span class="interview-symbol">◷</span>
+        <span class="eyebrow eyebrow-dark">LỊCH PHỎNG VẤN</span>
+        <h1 id="interviewHeading">Đang kiểm tra liên kết…</h1>
+        <p id="interviewIntro">Vui lòng đợi trong khi JobHub xác minh lời mời.</p>
+        <dl id="interviewDetails" class="interview-details" hidden></dl>
+        <form id="interviewResponseForm" class="form-stack" hidden>
+          <label class="field"><span>Phản hồi</span>
+            <select name="decision" required>
+              <option value="CONFIRM">Xác nhận tham gia</option>
+              <option value="DECLINE">Từ chối tham gia</option>
+              <option value="RESCHEDULE">Đề xuất đổi lịch</option>
+            </select>
+          </label>
+          <label id="interviewReasonField" class="field" hidden><span>Lý do</span><textarea name="reason" rows="3" maxlength="2000"></textarea></label>
+          <div id="proposedSlotFields" class="form-stack compact-fields" hidden>
+            <label class="field"><span>Khung giờ đề xuất 1</span><input name="slotOne" type="datetime-local"></label>
+            <label class="field"><span>Khung giờ đề xuất 2 (không bắt buộc)</span><input name="slotTwo" type="datetime-local"></label>
+          </div>
+          <button class="button button-primary button-full" type="submit">Gửi phản hồi an toàn <span aria-hidden="true">→</span></button>
+        </form>
+        <button class="button button-outline" data-nav="jobs">Quay lại trang chủ</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand brand-footer" href="/"><span class="brand-mark">J</span><span>Job<span class="brand-accent">Hub</span></span></a>
+    <p>Việc làm phù hợp. Lịch trình linh hoạt. Cơ hội dành cho bạn.</p>
+    <span>© <span id="currentYear"></span> JobHub</span>
+  </footer>
+
+  <dialog id="jobDialog" class="modal">
+    <button class="modal-close icon-button" data-close-dialog="jobDialog" aria-label="Đóng">×</button>
+    <div id="jobDialogContent"></div>
+  </dialog>
+
+  <dialog id="applicationDialog" class="modal">
+    <button class="modal-close icon-button" data-close-dialog="applicationDialog" aria-label="Đóng">×</button>
+    <div class="modal-kicker">ỨNG TUYỂN JOBHUB</div>
+    <h2>Gửi hồ sơ ứng tuyển</h2>
+    <p id="applyJobTitle" class="form-subtitle"></p>
+    <form id="applicationForm" class="form-stack">
+      <label class="field"><span>Liên kết CV (HTTPS)</span><input name="cvUrl" type="url" required placeholder="https://..." maxlength="2048"></label>
+      <fieldset class="shift-options">
+        <legend>Ca bạn có thể làm</legend>
+        <label><input type="checkbox" name="availableShifts" value="MORNING"><span>Buổi sáng</span></label>
+        <label><input type="checkbox" name="availableShifts" value="AFTERNOON"><span>Buổi chiều</span></label>
+        <label><input type="checkbox" name="availableShifts" value="EVENING"><span>Buổi tối</span></label>
+        <label><input type="checkbox" name="availableShifts" value="WEEKEND"><span>Cuối tuần</span></label>
+        <label><input type="checkbox" name="availableShifts" value="FLEXIBLE"><span>Linh hoạt</span></label>
+      </fieldset>
+      <label class="field"><span>Lời nhắn giới thiệu</span><textarea name="introductionMessage" rows="4" maxlength="2000" placeholder="Chia sẻ ngắn gọn về bạn..."></textarea></label>
+      <button class="button button-primary button-full" type="submit">Gửi hồ sơ <span aria-hidden="true">→</span></button>
+    </form>
+  </dialog>
+
+  <dialog id="rejectDialog" class="modal modal-narrow">
+    <button class="modal-close icon-button" data-close-dialog="rejectDialog" aria-label="Đóng">×</button>
+    <div class="modal-kicker">BR-01 · KIỂM DUYỆT</div>
+    <h2>Từ chối tin đăng</h2>
+    <p class="form-subtitle">Nêu rõ lý do (tối thiểu 15 ký tự) để nhà tuyển dụng có thể chỉnh sửa.</p>
+    <form id="rejectForm" class="form-stack">
+      <input name="jobId" type="hidden">
+      <label class="field"><span>Lý do từ chối</span><textarea name="rejectReason" rows="4" minlength="15" required></textarea></label>
+      <button class="button button-danger button-full" type="submit">Xác nhận từ chối</button>
+    </form>
+  </dialog>
+</body>
+</html>

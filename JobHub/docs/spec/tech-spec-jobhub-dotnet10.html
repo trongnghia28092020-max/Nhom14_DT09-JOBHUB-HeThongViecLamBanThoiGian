@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technical Specification - Hệ thống Việc làm Bán thời gian (.NET 10 Clean Architecture)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Mermaid.js for Architecture & Sequence Diagrams -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        tech: {
+                            950: '#090D16',
+                            900: '#0F172A',
+                            800: '#1E293B',
+                            700: '#334155',
+                            primary: '#2563EB',
+                            indigo: '#4F46E5',
+                            emerald: '#10B981',
+                            amber: '#F59E0B',
+                            rose: '#F43F5E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .sidebar-link.active {
+            background-color: rgba(59, 130, 246, 0.16);
+            color: #60a5fa;
+            border-right: 3px solid #3b82f6;
+            font-weight: 600;
+        }
+        pre code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.55;
+        }
+        .code-block-wrapper {
+            position: relative;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 0.65rem;
+            right: 0.65rem;
+            opacity: 0.85;
+            transition: all 0.2s;
+        }
+        .copy-btn:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Mobile Header -->
+    <div class="lg:hidden sticky top-0 z-50 bg-slate-950 text-white px-4 py-3 flex items-center justify-between shadow-md border-b border-slate-800">
+        <div class="flex items-center space-x-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white">
+                <i class="fa-solid fa-server text-sm"></i>
+            </div>
+            <span class="font-bold tracking-tight text-sm font-mono">TECH-SPEC: JOBHUB .NET 10</span>
+        </div>
+        <button id="mobileMenuBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 focus:outline-none">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+    </div>
+
+    <!-- Layout Container -->
+    <div class="flex min-h-screen">
+
+        <!-- FIXED SIDEBAR NAVIGATION -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-slate-950 text-slate-300 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col border-r border-slate-800 shadow-2xl">
+            <!-- Brand & Doc Header -->
+            <div class="p-5 border-b border-slate-800/90 bg-slate-900/50">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-950 border border-blue-400/30">
+                        <i class="fa-solid fa-code-branch text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-white font-bold text-base tracking-tight leading-tight">JOBHUB BACKEND</h1>
+                        <p class="text-[11px] text-blue-400 font-mono mt-0.5">.NET 10 • TECH SPEC v1.0</p>
+                    </div>
+                </div>
+
+                <!-- Quick Search Input -->
+                <div class="mt-4 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-xs"></i>
+                    <input type="text" id="navSearch" placeholder="Lọc mục kỹ thuật..." 
+                           class="w-full bg-slate-900 text-xs text-slate-200 placeholder-slate-500 pl-8 pr-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav id="sidebarNav" class="flex-1 overflow-y-auto py-4 px-3 space-y-5 text-sm">
+                
+                <!-- Group 1: Architecture & Structure -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">1. Kiến trúc & Cấu trúc File</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-stack" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-layer-group w-5 text-blue-400 text-xs"></i>
+                                <span>1.1 Tech Stack & Nguyên tắc</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-clean-arch" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-sitemap w-5 text-blue-400 text-xs"></i>
+                                <span>1.2 Sơ đồ Clean Architecture</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-file-tree" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-folder-tree w-5 text-emerald-400 text-xs"></i>
+                                <span>1.3 Cây thư mục Độc lập File</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 2: Database & Identity -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">2. Database & MS Identity</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-postgresql" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-database w-5 text-sky-400 text-xs"></i>
+                                <span>2.1 PostgreSQL & EF Core 10</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-identity" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-id-badge w-5 text-amber-400 text-xs"></i>
+                                <span>2.2 ASP.NET Core Identity & RBAC</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 3: CQRS, MediatR & FluentValidation -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">3. CQRS, MediatR & Controllers</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-cqrs-pipeline" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-gears w-5 text-indigo-400 text-xs"></i>
+                                <span>3.1 MediatR Pipeline & Validation</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-controllers" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-route w-5 text-indigo-400 text-xs"></i>
+                                <span>3.2 Traditional Controllers (No Minimal)</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-code-impl" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-code w-5 text-emerald-400 text-xs"></i>
+                                <span>3.3 Triển khai BR-01, BR-02, BR-03</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 4: OWASP Top 10 Security -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-rose-400/90 mb-2">4. Bảo mật OWASP Top 10</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-owasp-matrix" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-shield-halved w-5 text-rose-400 text-xs"></i>
+                                <span>4.1 Ma trận Phòng vệ OWASP Top 10</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-owasp-code" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-lock w-5 text-rose-400 text-xs"></i>
+                                <span>4.2 Cấu hình Security & Token Hash</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 5: API Contracts & Background Jobs -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">5. API Contracts & Cronjobs</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-api-endpoints" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-network-wired w-5 text-blue-400 text-xs"></i>
+                                <span>5.1 Danh sách REST API Endpoints</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-background-jobs" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-clock-rotate-left w-5 text-amber-400 text-xs"></i>
+                                <span>5.2 Background Jobs (BR-03, BR-06)</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 6: External Integrations -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">6. Tích hợp Bên ngoài</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-integrations" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-plug w-5 text-blue-400 text-xs"></i>
+                                <span>6.1 Email/ICS, S3 CV & Outbound SSRF</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 7: Testing -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">7. Kiểm thử</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-testing" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-vial-circle-check w-5 text-emerald-400 text-xs"></i>
+                                <span>7.1 Ma trận Test BR-01..06 & OWASP</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 8: Operations -->
+                <div class="nav-group">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">8. Vận hành & Lộ trình</p>
+                    <ul class="space-y-1">
+                        <li>
+                            <a href="#sec-ops" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-sliders w-5 text-indigo-400 text-xs"></i>
+                                <span>8.1 Cấu hình, Health Check & CI/CD</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#sec-roadmap" class="sidebar-link flex items-center px-3 py-2 rounded-lg hover:bg-slate-900 hover:text-white transition">
+                                <i class="fa-solid fa-list-check w-5 text-amber-400 text-xs"></i>
+                                <span>8.4 Hạng mục Mở rộng (P0–P2)</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Footer Status -->
+            <div class="p-4 border-t border-slate-800/90 bg-slate-900/40 text-xs">
+                <div class="flex items-center justify-between text-slate-400 mb-1">
+                    <span>Runtime Target:</span>
+                    <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 font-mono text-[10px]">net10.0 (LTS)</span>
+                </div>
+                <p class="text-[11px] text-slate-500">Ref: SRS PTJP-2026-CORE v1.0</p>
+            </div>
+        </aside>
+
+        <!-- Backdrop for Mobile Sidebar -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 lg:ml-72 min-w-0">
+
+            <!-- Hero Header -->
+            <header class="bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 text-white border-b border-slate-800 px-6 py-10 md:px-12">
+                <div class="max-w-5xl mx-auto">
+                    <div class="flex flex-wrap items-center gap-2 mb-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                            <i class="fa-solid fa-microchip mr-1.5"></i>TECHNICAL ARCHITECTURE SPECIFICATION
+                        </span>
+                        <span class="px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            .NET 10 • PostgreSQL 17 • EF Core 10
+                        </span>
+                        <span class="px-3 py-1 rounded-full text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-400/30">
+                            OWASP Top 10 Hardened
+                        </span>
+                    </div>
+                    <h1 class="text-2xl md:text-4xl font-extrabold tracking-tight text-white mb-3">
+                        Đặc tả Kỹ thuật Backend — Hệ thống Việc làm Bán thời gian (JobHub)
+                    </h1>
+                    <p class="text-slate-300 text-sm md:text-base max-w-3xl leading-relaxed">
+                        Thiết kế kiến trúc phần mềm chi tiết chuyển hóa toàn bộ yêu cầu nghiệp vụ (<strong>BR-01</strong> Kiểm duyệt tin tuyển dụng, <strong>BR-02</strong> Máy trạng thái hồ sơ tuần tự, <strong>BR-03</strong> Liên kết xác nhận lịch phỏng vấn có thời hạn và <strong>BR-04 → BR-06</strong>) sang nền tảng <strong>.NET 10</strong> theo chuẩn <strong>Clean Architecture</strong>, <strong>CQRS (MediatR + FluentValidation)</strong>, <strong>ASP.NET Core Identity</strong>, <strong>Traditional MVC Controllers</strong> (không dùng Minimal API) và kiến trúc <strong>tách file độc lập tuyệt đối theo từng chức năng/nhiệm vụ</strong>.
+                    </p>
+
+                    <!-- Tech Metadata Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-slate-800/90 text-xs">
+                        <div>
+                            <span class="text-slate-400 block">Framework & ORM</span>
+                            <span class="font-mono font-semibold text-blue-300 mt-0.5 block">.NET 10 / EF Core 10</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block">Database & Auth</span>
+                            <span class="font-mono font-semibold text-emerald-300 mt-0.5 block">PostgreSQL 17 / MS Identity</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block">Architecture Pattern</span>
+                            <span class="font-mono font-semibold text-amber-300 mt-0.5 block">Clean Arch + CQRS</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block">API Style & Security</span>
+                            <span class="font-mono font-semibold text-rose-300 mt-0.5 block">MVC Controllers / OWASP</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Container -->
+            <div class="max-w-5xl mx-auto px-6 py-10 md:px-12 space-y-16">
+
+                <!-- ========================================================= -->
+                <!-- SECTION 1: TECH STACK & FILE INDEPENDENCE                 -->
+                <!-- ========================================================= -->
+                <section id="sec-stack" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">1</span>
+                        <h2 class="text-2xl font-bold text-slate-900">Kiến trúc Tổng thể & Nguyên tắc Tổ chức File Độc lập</h2>
+                    </div>
+
+                    <!-- Stack Cards -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                            <i class="fa-solid fa-cubes text-blue-600 mr-2"></i>1.1 Stack Công nghệ & Ràng buộc Kỹ thuật Bắt buộc
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs md:text-sm">
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-mono font-bold text-blue-700 mb-1">.NET 10 & C# 14</div>
+                                <p class="text-slate-600 text-xs">Sử dụng <code class="bg-slate-200/70 px-1 rounded">record</code> bất biến cho Command/Query/DTO, Primary Constructors cho Dependency Injection, và <code class="bg-slate-200/70 px-1 rounded">TimeProvider</code> để kiểm thử chính xác công thức hết hạn link phỏng vấn (BR-03).</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-mono font-bold text-indigo-700 mb-1">Clean Architecture + CQRS</div>
+                                <p class="text-slate-600 text-xs">Tách biệt hoàn toàn luồng Ghi (Command thay đổi trạng thái tin, hồ sơ, lịch hẹn) và luồng Đọc (Query <code class="bg-slate-200/70 px-1 rounded">AsNoTracking()</code> chiếu thẳng ra DTO).</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-mono font-bold text-emerald-700 mb-1">MediatR & FluentValidation</div>
+                                <p class="text-slate-600 text-xs">Mọi Request đi qua <code class="bg-slate-200/70 px-1 rounded">ValidationBehavior</code> và <code class="bg-slate-200/70 px-1 rounded">TransactionBehavior</code> trước khi chạm tới Handler, đảm bảo tính toàn vẹn Audit Log.</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-mono font-bold text-sky-700 mb-1">PostgreSQL 17+ & EF Core 10</div>
+                                <p class="text-slate-600 text-xs">Dùng khóa chính <code class="bg-slate-200/70 px-1 rounded">uuid</code> (UUIDv7), khóa lạc quan hệ thống <code class="bg-slate-200/70 px-1 rounded">xmin</code> chống Race Condition khi bấm xác nhận/hết hạn token, cùng Unique Index và Check Constraint.</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-mono font-bold text-amber-700 mb-1">ASP.NET Core Identity</div>
+                                <p class="text-slate-600 text-xs">Quản lý User, Role (<code class="bg-slate-200/70 px-1 rounded">Student</code>, <code class="bg-slate-200/70 px-1 rounded">Employer</code>, <code class="bg-slate-200/70 px-1 rounded">Admin</code>), Policy-based Authorization, PBKDF2-SHA512 Hashing, Account Lockout và Refresh Token Rotation.</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-rose-50/60 border border-rose-200">
+                                <div class="font-mono font-bold text-rose-700 mb-1">NO Minimal APIs • Strict SRP</div>
+                                <p class="text-slate-700 text-xs">100% endpoint dùng <strong>Traditional MVC Controllers</strong> (<code class="bg-white px-1 rounded border">ControllerBase</code>). Mỗi Endpoint / Command / Query / Validator / Entity Config nằm trong <strong>1 file riêng biệt</strong>.</p>
+                            </div>
+                        </div>
+
+                        <!-- Clean Architecture Diagram -->
+                        <div id="sec-clean-arch" class="pt-6 border-t border-slate-100 scroll-mt-8">
+                            <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-diagram-project text-blue-600 mr-2"></i>1.2 Sơ đồ Phụ thuộc Tầng (Clean Architecture Dependency Flow)
+                            </h3>
+                            <p class="text-xs text-slate-500 mb-4">Mũi tên biểu diễn chiều tham chiếu (Project Reference). Tầng Domain nằm ở trung tâm, chứa toàn bộ Máy trạng thái và Quy tắc nghiệp vụ, hoàn toàn độc lập với thư viện bên ngoài.</p>
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 overflow-x-auto flex justify-center">
+                                <pre class="mermaid">
+flowchart TB
+    subgraph Presentation["JobHub.WebApi (Presentation Layer)"]
+        CTRL["Traditional MVC Controllers\n(1 Action / 1 File Controller)"]
+        MW["Security & Exception Middlewares\n(OWASP Headers, RateLimiter, RFC 9457)"]
+    end
+
+    subgraph Infrastructure["JobHub.Infrastructure (External & Persistence)"]
+        EFCORE["EF Core 10 + Npgsql\n(PostgreSQL + xmin Concurrency)"]
+        IDENTITY["ASP.NET Core Identity\n(ApplicationUser, Roles, JWT/Cookie)"]
+        JOBS["BackgroundService Workers\n(ExpireInterviewLinksJob, CloseJobsJob)"]
+        EXT["Email/ICS Mailer & S3 Storage\n(Outbound Domain Allowlist)"]
+    end
+
+    subgraph Application["JobHub.Application (Use Cases - Vertical Slices)"]
+        MEDIATR["MediatR Pipeline\n(Logging -> Validation -> Transaction)"]
+        CMD["Commands & Validators\n(ReviewJob, TransitionStatus, ScheduleInterview)"]
+        QRY["Queries & DTOs\n(GetApprovedJobs, VerifyToken, MyApplications)"]
+        EVTH["Domain Event Handlers\n(SendInterviewInviteEmail, NotifyEmployer)"]
+    end
+
+    subgraph Domain["JobHub.Domain (Enterprise Business Rules)"]
+        ENT["Rich Entities & State Machines\n(JobPosting, Application, InterviewSchedule)"]
+        VO["Value Objects\n(ExpiringToken, RejectReason, SalaryRange)"]
+        BR["Business Rules (BR-01 -> BR-06)"]
+    end
+
+    CTRL --> MEDIATR
+    MW --> CTRL
+    Infrastructure --> Application
+    Infrastructure --> Domain
+    Application --> Domain
+    EFCORE -.->|Implements IApplicationDbContext| Application
+    IDENTITY -.->|Implements IIdentityService| Application
+                                </pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Tree -->
+                    <div id="sec-file-tree" class="scroll-mt-8 bg-slate-950 text-slate-200 rounded-2xl border border-slate-800 p-6 md:p-8 shadow-xl">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+                            <div>
+                                <h3 class="text-lg font-bold text-white flex items-center">
+                                    <i class="fa-solid fa-folder-tree text-emerald-400 mr-2.5"></i>1.3 Cây Thư mục Dự án (Quy tắc 1 Nhiệm vụ = 1 File Độc lập)
+                                </h3>
+                                <p class="text-xs text-slate-400 mt-1">Tổ chức theo Vertical Slice bên trong từng Layer. Không có file "Service" hay "Controller" tổng hợp nhiều chức năng.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-xs">Strict File Isolation</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 font-mono text-xs leading-relaxed">
+                            <!-- Left Column Tree -->
+                            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 overflow-x-auto">
+<pre class="text-slate-300"><span class="text-blue-400 font-bold">JobHub.sln</span>
+├── <span class="text-amber-400 font-bold">src/JobHub.Domain/</span>
+│   ├── Common/
+│   │   ├── BaseEntity.cs
+│   │   ├── IDomainEvent.cs
+│   │   └── DomainException.cs
+│   ├── ValueObjects/
+│   │   ├── <span class="text-emerald-300">RejectReason.cs</span>            <span class="text-slate-500">// BR-01: >= 15 ký tự</span>
+│   │   ├── <span class="text-emerald-300">ExpiringToken.cs</span>           <span class="text-slate-500">// BR-03: MIN(+48h, PV-4h)</span>
+│   │   └── <span class="text-emerald-300">SalaryRange.cs</span>             <span class="text-slate-500">// Lương giờ / tháng >= 0</span>
+│   ├── Jobs/
+│   │   ├── JobPosting.cs              <span class="text-slate-500">// BR-01, BR-06 State Machine</span>
+│   │   ├── JobStatus.cs               <span class="text-slate-500">// Draft, Pending, Approved...</span>
+│   │   └── Events/
+│   │       └── JobReviewedDomainEvent.cs
+│   ├── Applications/
+│   │   ├── Application.cs             <span class="text-slate-500">// BR-02 Strict State Machine</span>
+│   │   ├── ApplicationStatus.cs       <span class="text-slate-500">// Applied -> Screening -> ...</span>
+│   │   ├── ApplicationStatusLog.cs    <span class="text-slate-500">// Append-only Audit Log</span>
+│   │   └── Events/
+│   │       └── ApplicationStatusChangedEvent.cs
+│   └── Interviews/
+│       ├── InterviewSchedule.cs       <span class="text-slate-500">// BR-03, BR-05 Reschedule <= 1</span>
+│       ├── TokenStatus.cs             <span class="text-slate-500">// Active, Used, Expired...</span>
+│       └── Events/
+│           ├── InterviewScheduledDomainEvent.cs
+│           └── InterviewRespondedDomainEvent.cs
+│
+├── <span class="text-amber-400 font-bold">src/JobHub.Application/</span>
+│   ├── Common/
+│   │   ├── Behaviors/
+│   │   │   ├── ValidationBehavior.cs
+│   │   │   ├── TransactionBehavior.cs
+│   │   │   └── LoggingBehavior.cs
+│   │   └── Interfaces/
+│   │       ├── IApplicationDbContext.cs
+│   │       ├── ICurrentUserService.cs
+│   │       ├── IIdentityService.cs
+│   │       └── IInterviewNotificationService.cs
+│   └── Features/
+│       ├── Auth/
+│       │   ├── Register/ (Command, Validator, Handler)
+│       │   ├── Login/ (Command, Validator, Handler)
+│       │   └── RefreshToken/ (Command, Validator, Handler)
+│       ├── Jobs/                      <span class="text-slate-500">// BR-01, BR-06</span>
+│       │   ├── CreateJob/ (Command, Validator, Handler, Dto)
+│       │   ├── UpdateJob/ (Command, Validator, Handler)
+│       │   ├── ReviewJob/ (Command, Validator, Handler)
+│       │   ├── GetPublicJobs/ (Query, Validator, Handler, Dto)
+│       │   └── GetModerationQueue/ (Query, Handler, Dto)
+│       ├── Applications/              <span class="text-slate-500">// BR-02, BR-04</span>
+│       │   ├── SubmitApplication/ (Command, Validator, Handler, Dto)
+│       │   ├── TransitionApplicationStatus/ (Command, Validator, Handler)
+│       │   └── GetJobApplications/ (Query, Handler, Dto)
+│       └── Interviews/                <span class="text-slate-500">// BR-03, BR-05</span>
+│           ├── ScheduleInterview/ (Command, Validator, Handler, Dto)
+│           ├── ResendInterviewLink/ (Command, Validator, Handler)
+│           ├── VerifyInterviewToken/ (Query, Handler, Dto)
+│           ├── RespondInterviewLink/ (Command, Validator, Handler)
+│           └── EventHandlers/
+│               └── SendInterviewInviteOnScheduledHandler.cs</pre>
+                            </div>
+
+                            <!-- Right Column Tree -->
+                            <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 overflow-x-auto">
+<pre class="text-slate-300">├── <span class="text-amber-400 font-bold">src/JobHub.Infrastructure/</span>
+│   ├── Identity/
+│   │   ├── ApplicationUser.cs         <span class="text-slate-500">// Kế thừa IdentityUser&lt;Guid&gt;</span>
+│   │   ├── ApplicationRole.cs         <span class="text-slate-500">// Student, Employer, Admin</span>
+│   │   ├── IdentityService.cs
+│   │   ├── JwtTokenGenerator.cs
+│   │   └── IdentitySeedData.cs
+│   ├── Persistence/
+│   │   ├── ApplicationDbContext.cs
+│   │   ├── Interceptors/
+│   │   │   ├── AuditableEntityInterceptor.cs
+│   │   │   └── DomainEventDispatcherInterceptor.cs
+│   │   └── Configurations/            <span class="text-slate-500">// Mỗi bảng 1 file config</span>
+│   │       ├── JobPostingConfiguration.cs
+│   │       ├── ApplicationConfiguration.cs
+│   │       ├── ApplicationStatusLogConfiguration.cs
+│   │       ├── InterviewScheduleConfiguration.cs
+│   │       └── RefreshTokenConfiguration.cs
+│   ├── Notifications/
+│   │   ├── SmtpEmailSender.cs
+│   │   └── IcsCalendarBuilder.cs      <span class="text-slate-500">// Sinh file .ics khi Confirm</span>
+│   └── BackgroundJobs/
+│       ├── ExpireInterviewLinksJob.cs <span class="text-slate-500">// BR-03: Chạy mỗi 5 phút</span>
+│       └── CloseExpiredJobsJob.cs     <span class="text-slate-500">// BR-06: Đóng tin hết hạn</span>
+│
+└── <span class="text-amber-400 font-bold">src/JobHub.WebApi/</span>
+    ├── Common/
+    │   └── ApiControllerBase.cs       <span class="text-slate-500">// Inject ISender (MediatR)</span>
+    ├── Middlewares/
+    │   ├── GlobalExceptionMiddleware.cs   <span class="text-slate-500">// RFC 9457 ProblemDetails</span>
+    │   └── SecurityHeadersMiddleware.cs   <span class="text-slate-500">// CSP, HSTS, X-Frame</span>
+    └── Controllers/                   <span class="text-slate-500">// 1 Endpoint = 1 Controller File</span>
+        ├── Auth/
+        │   ├── RegisterController.cs
+        │   ├── LoginController.cs
+        │   └── RefreshTokenController.cs
+        ├── Jobs/
+        │   ├── CreateJobController.cs
+        │   ├── UpdateJobController.cs
+        │   ├── ReviewJobController.cs
+        │   ├── GetPublicJobsController.cs
+        │   └── GetModerationQueueController.cs
+        ├── Applications/
+        │   ├── SubmitApplicationController.cs
+        │   ├── TransitionApplicationStatusController.cs
+        │   └── GetJobApplicationsController.cs
+        └── Interviews/
+            ├── ScheduleInterviewController.cs
+            ├── ResendInterviewLinkController.cs
+            ├── VerifyInterviewTokenController.cs
+            └── RespondInterviewLinkController.cs</pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 2: POSTGRESQL & ASP.NET CORE IDENTITY             -->
+                <!-- ========================================================= -->
+                <section id="sec-postgresql" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">2</span>
+                        <h2 class="text-2xl font-bold text-slate-900">Thiết kế PostgreSQL (EF Core 10) & MS Identity</h2>
+                    </div>
+
+                    <!-- Database Schema Diagram -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-database text-sky-600 mr-2"></i>2.1 Lược đồ Cơ sở Dữ liệu PostgreSQL (ERD & Constraints)
+                            </h3>
+                            <p class="text-xs md:text-sm text-slate-600 mb-4">
+                                Sử dụng <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Npgsql.EntityFrameworkCore.PostgreSQL</code> kết hợp <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">UseSnakeCaseNamingConvention()</code>. Các bảng nghiệp vụ liên kết khóa ngoại trực tiếp với <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">asp_net_users</code> của MS Identity qua khóa chính <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">uuid</code> (UUIDv7 sinh từ <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Guid.CreateVersion7()</code> trong .NET 10 để tối ưu B-Tree Index).
+                            </p>
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 overflow-x-auto flex justify-center">
+                                <pre class="mermaid">
+erDiagram
+    ASP_NET_USERS ||--o{ JOB_POSTINGS : "employer creates"
+    ASP_NET_USERS ||--o{ JOB_POSTINGS : "admin reviews"
+    ASP_NET_USERS ||--o{ APPLICATIONS : "student submits"
+    JOB_POSTINGS ||--o{ APPLICATIONS : "receives"
+    APPLICATIONS ||--|{ APPLICATION_STATUS_LOGS : "audits"
+    APPLICATIONS ||--o{ INTERVIEW_SCHEDULES : "schedules"
+
+    ASP_NET_USERS {
+        uuid id PK
+        varchar email UK
+        varchar full_name
+        varchar phone_number
+        varchar company_name
+        varchar tax_code
+        varchar password_hash
+        int access_failed_count
+        timestamptz lockout_end
+    }
+
+    JOB_POSTINGS {
+        uuid id PK
+        uuid employer_id FK
+        varchar title
+        varchar shift_type
+        numeric salary_min
+        numeric salary_max
+        int headcount "CHECK >= 1"
+        int hired_count "CHECK <= headcount"
+        varchar status "Draft/Pending/Approved/Rejected/Closed"
+        text reject_reason
+        uuid approved_by FK
+        timestamptz approved_at
+        timestamptz expire_date
+        uint xmin "RowVersion Concurrency"
+    }
+
+    APPLICATIONS {
+        uuid id PK
+        uuid job_id FK
+        uuid student_id FK
+        varchar cv_url
+        jsonb available_shifts
+        varchar current_status "Applied->Screening->Invited->Confirmed->Hired/Rejected"
+        text reject_reason
+        timestamptz created_at
+        uint xmin "RowVersion Concurrency"
+    }
+
+    APPLICATION_STATUS_LOGS {
+        uuid id PK
+        uuid application_id FK
+        varchar from_status
+        varchar to_status
+        uuid changed_by FK
+        text note
+        timestamptz created_at
+    }
+
+    INTERVIEW_SCHEDULES {
+        uuid id PK
+        uuid application_id FK
+        timestamptz start_time
+        int duration_mins
+        varchar mode "ONLINE / OFFLINE"
+        varchar location_or_link
+        varchar confirm_token_hash UK "SHA-256 of 64-hex token"
+        varchar token_status "Active/Used/Expired/RescheduleRequested"
+        timestamptz expires_at "MIN(created+48h, start-4h)"
+        timestamptz responded_at
+        int reschedule_count "CHECK <= 1"
+        uint xmin "RowVersion Concurrency"
+    }
+                                </pre>
+                            </div>
+                        </div>
+
+                        <!-- PostgreSQL Constraints Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                                        <th class="py-2.5 px-3 font-bold">Bảng & Cột</th>
+                                        <th class="py-2.5 px-3 font-bold">Kiểu dữ liệu PostgreSQL</th>
+                                        <th class="py-2.5 px-3 font-bold">Ràng buộc DB (Check / Index / Concurrency)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 text-slate-700 font-mono">
+                                    <tr>
+                                        <td class="py-2 px-3">job_postings (public filter)</td>
+                                        <td class="py-2 px-3 text-blue-700">Partial Index</td>
+                                        <td class="py-2 px-3 font-sans">CREATE INDEX ix_jobs_public ON job_postings(expire_date) WHERE status = 'APPROVED' — Tối ưu truy vấn BR-01.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3">job_postings.reject_reason</td>
+                                        <td class="py-2 px-3 text-blue-700">text</td>
+                                        <td class="py-2 px-3 font-sans">CHECK (status &lt;&gt; 'REJECTED' OR char_length(trim(reject_reason)) &gt;= 15) — Ép cứng BR-01 ở DB.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3">applications (job_id, student_id)</td>
+                                        <td class="py-2 px-3 text-blue-700">uuid, uuid</td>
+                                        <td class="py-2 px-3 font-sans">UNIQUE INDEX uq_application_job_student — Chặn nộp trùng hồ sơ (BR-04) ngay cả khi gửi 2 request song song.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3">interview_schedules.confirm_token_hash</td>
+                                        <td class="py-2 px-3 text-blue-700">varchar(64)</td>
+                                        <td class="py-2 px-3 font-sans">UNIQUE INDEX — Lưu mã băm SHA-256 của Token (OWASP A02), chống lộ link nếu bị đọc trộm DB.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3">interview_schedules.reschedule_count</td>
+                                        <td class="py-2 px-3 text-blue-700">int</td>
+                                        <td class="py-2 px-3 font-sans">CHECK (reschedule_count BETWEEN 0 AND 1) — Ép cứng giới hạn đổi lịch tối đa 1 lần (BR-05).</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-3">*.xmin</td>
+                                        <td class="py-2 px-3 text-blue-700">xid (System Column)</td>
+                                        <td class="py-2 px-3 font-sans">EF Core <code class="bg-slate-100 px-1 rounded">.IsRowVersion()</code> — Chống xung đột khi Cronjob đánh dấu <code class="bg-slate-100 px-1 rounded">EXPIRED</code> đúng lúc sinh viên bấm xác nhận.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- ASP.NET Core Identity Section -->
+                    <div id="sec-identity" class="scroll-mt-8 bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-id-card-clip text-amber-600 mr-2"></i>2.2 Tích hợp ASP.NET Core Identity (.NET 10) & Phân quyền RBAC
+                            </h3>
+                            <span class="px-2.5 py-1 rounded bg-amber-100 text-amber-800 font-mono text-xs font-semibold">Microsoft.AspNetCore.Identity.EntityFrameworkCore</span>
+                        </div>
+
+                        <p class="text-xs md:text-sm text-slate-600 leading-relaxed">
+                            Hệ thống sử dụng <strong>ASP.NET Core Identity</strong> tùy biến khóa chính kiểu <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Guid</code> (<code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">ApplicationUser : IdentityUser&lt;Guid&gt;</code>) tích hợp trực tiếp vào <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">ApplicationDbContext</code>. Tùy theo loại tài khoản đăng ký, hệ thống gán Role <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Student</code> hoặc <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Employer</code>; tài khoản <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Admin</code> được khởi tạo qua Seeder bảo mật.
+                        </p>
+
+                        <!-- Identity Roles & Policies -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                                <span class="font-mono font-bold text-blue-700 block mb-1">Role: Student</span>
+                                <p class="text-slate-600 mb-2">Sinh viên tìm việc bán thời gian.</p>
+                                <div class="font-mono text-[11px] text-slate-500 bg-white p-2 rounded border border-slate-200">
+                                    Policies: StudentOnly (Nộp CV, Xem tiến độ hồ sơ, Xác nhận/Đổi lịch PV)
+                                </div>
+                            </div>
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                                <span class="font-mono font-bold text-amber-700 block mb-1">Role: Employer</span>
+                                <p class="text-slate-600 mb-2">Doanh nghiệp / Cửa hàng tuyển dụng.</p>
+                                <div class="font-mono text-[11px] text-slate-500 bg-white p-2 rounded border border-slate-200">
+                                    Policies: EmployerOnly (Đăng/Sửa tin, Sàng lọc CV, Mời PV, Chốt tuyển)
+                                </div>
+                            </div>
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                                <span class="font-mono font-bold text-rose-700 block mb-1">Role: Admin</span>
+                                <p class="text-slate-600 mb-2">Quản trị viên kiểm duyệt hệ thống.</p>
+                                <div class="font-mono text-[11px] text-slate-500 bg-white p-2 rounded border border-slate-200">
+                                    Policies: AdminOnly (Duyệt/Từ chối tin tuyển dụng, Giám sát hệ thống)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Identity Code Snippet -->
+                        <div class="code-block-wrapper rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                            <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
+                                <span>src/JobHub.Infrastructure/Identity/IdentityServiceRegistration.cs</span>
+                                <button onclick="copyCode(this)" class="text-slate-300 hover:text-white bg-slate-800 px-2.5 py-1 rounded text-[11px]">Copy</button>
+                            </div>
+                            <pre class="p-4 overflow-x-auto text-slate-200"><code>public static class IdentityServiceRegistration
+{
+    public static IServiceCollection AddIdentityInfrastructure(
+        this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddIdentityCore&lt;ApplicationUser&gt;(options =&gt;
+        {
+            // OWASP A07: Chính sách mật khẩu mạnh & chống Brute-force
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireNonAlphanumeric = true;
+            options.Password.RequiredLength = 10;
+
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.AllowedForNewUsers = true;
+            options.User.RequireUniqueEmail = true;
+        })
+        .AddRoles&lt;ApplicationRole&gt;()
+        .AddEntityFrameworkStores&lt;ApplicationDbContext&gt;()
+        .AddSignInManager()
+        .AddDefaultTokenProviders();
+
+        // Cấu hình JWT Bearer (15m Access Token + HttpOnly Refresh Token Rotation)
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =&gt;
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ClockSkew = TimeSpan.Zero,
+                    ValidIssuer = configuration["Jwt:Issuer"],
+                    ValidAudience = configuration["Jwt:Audience"],
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(configuration["Jwt:SecretKey"]!))
+                };
+            });
+
+        services.AddAuthorizationBuilder()
+            .AddPolicy("StudentOnly", p =&gt; p.RequireRole("Student"))
+            .AddPolicy("EmployerOnly", p =&gt; p.RequireRole("Employer"))
+            .AddPolicy("AdminOnly", p =&gt; p.RequireRole("Admin"));
+
+        return services;
+    }
+}</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 3: CQRS, MEDIATR, VALIDATION & CONTROLLERS        -->
+                <!-- ========================================================= -->
+                <section id="sec-cqrs-pipeline" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">3</span>
+                        <h2 class="text-2xl font-bold text-slate-900">CQRS, MediatR Pipeline, FluentValidation & Controllers</h2>
+                    </div>
+
+                    <!-- Pipeline Flow -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                            <i class="fa-solid fa-filter text-indigo-600 mr-2"></i>3.1 Luồng Xử lý Request qua MediatR Behaviors
+                        </h3>
+                        <p class="text-xs md:text-sm text-slate-600">
+                            Mọi Controller chỉ đóng vai trò nhận HTTP Request, ánh xạ sang <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">ICommand&lt;T&gt;</code> hoặc <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">IQuery&lt;T&gt;</code> và gọi <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Sender.Send(...)</code>. MediatR tự động chạy chuỗi Pipeline Behaviors trước khi thực thi Handler:
+                        </p>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 overflow-x-auto flex justify-center">
+                            <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Employer
+    participant Controller as ScheduleInterviewController (MVC)
+    participant ValBehavior as ValidationBehavior (FluentValidation)
+    participant TxBehavior as TransactionBehavior (EF Core Tx)
+    participant Handler as ScheduleInterviewCommandHandler
+    participant DB as PostgreSQL (EF Core 10)
+
+    Employer->>Controller: POST /api/v1/employer/applications/{id}/interviews
+    Controller->>ValBehavior: Sender.Send(ScheduleInterviewCommand)
+    ValBehavior->>ValBehavior: Validate StartTime >= Now + 6h (BR-03)
+    alt StartTime < Now + 6h hoặc thiếu địa điểm
+        ValBehavior-->>Employer: 400 Bad Request (RFC 9457 ProblemDetails)
+    end
+    ValBehavior->>TxBehavior: Next()
+    TxBehavior->>DB: BeginTransactionAsync()
+    TxBehavior->>Handler: Handle(Command)
+    Handler->>DB: Check Application.Owner & Status == SCREENING (BR-02)
+    alt Status != SCREENING (nhảy cóc trạng thái)
+        Handler-->>Employer: 422 Unprocessable Entity (BR-02 Blocked)
+    end
+    Handler->>Handler: Calc expires_at = MIN(Now+48h, Start-4h) & Raw/Hash Token
+    Handler->>DB: Insert InterviewSchedule + Update Status -> INTERVIEW_INVITED
+    Handler->>DB: Append ApplicationStatusLog + SaveChangesAsync() & Commit
+    Handler-->>Employer: 201 Created (InterviewScheduledDto)
+                            </pre>
+                        </div>
+
+                        <!-- Traditional Controller Example (NO Minimal API) -->
+                        <div id="sec-controllers" class="pt-6 border-t border-slate-100 scroll-mt-8 space-y-4">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-route text-indigo-600 mr-2"></i>3.2 Traditional MVC Controllers (Tuyệt đối không dùng Minimal API)
+                            </h3>
+                            <p class="text-xs md:text-sm text-slate-600">
+                                Trong <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">Program.cs</code> chỉ đăng ký <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">builder.Services.AddControllers()</code> và <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">app.MapControllers()</code>. Mỗi Controller kế thừa <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">ApiControllerBase</code> và chỉ phụ trách <strong>1 Endpoint duy nhất</strong>:
+                            </p>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <!-- Base Controller -->
+                                <div class="code-block-wrapper rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                                    <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
+                                        <span>WebApi/Common/ApiControllerBase.cs</span>
+                                        <button onclick="copyCode(this)" class="text-slate-300 hover:text-white bg-slate-800 px-2 py-0.5 rounded text-[11px]">Copy</button>
+                                    </div>
+                                    <pre class="p-4 overflow-x-auto text-slate-200"><code>[ApiController]
+[Route("api/v1/[controller]")]
+[Produces("application/json")]
+public abstract class ApiControllerBase : ControllerBase
+{
+    private ISender? _sender;
+    protected ISender Sender =&gt; _sender ??= 
+        HttpContext.RequestServices.GetRequiredService&lt;ISender&gt;();
+}</code></pre>
+                                </div>
+
+                                <!-- Single Action Controller -->
+                                <div class="code-block-wrapper rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                                    <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
+                                        <span>WebApi/Controllers/Interviews/ScheduleInterviewController.cs</span>
+                                        <button onclick="copyCode(this)" class="text-slate-300 hover:text-white bg-slate-800 px-2 py-0.5 rounded text-[11px]">Copy</button>
+                                    </div>
+                                    <pre class="p-4 overflow-x-auto text-slate-200"><code>[Authorize(Policy = "EmployerOnly")]
+[Route("api/v1/employer/applications/{applicationId:guid}/interviews")]
+public sealed class ScheduleInterviewController : ApiControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType(typeof(ScheduleInterviewResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task&lt;IActionResult&gt; Schedule(
+        [FromRoute] Guid applicationId,
+        [FromBody] ScheduleInterviewRequest body,
+        CancellationToken cancellationToken)
+    {
+        var command = new ScheduleInterviewCommand(
+            applicationId, body.StartTime, body.DurationMins,
+            body.Mode, body.LocationOrLink, body.InterviewerContact);
+
+        var result = await Sender.Send(command, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, result);
+    }
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Detailed Feature Code Implementation -->
+                        <div id="sec-code-impl" class="pt-6 border-t border-slate-100 scroll-mt-8 space-y-5">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-code text-emerald-600 mr-2"></i>3.3 Triển khai Độc lập từng File cho Nghiệp vụ Tuyển dụng (BR-01, BR-02, BR-03)
+                            </h3>
+
+                            <!-- Code Tabs -->
+                            <div class="border border-slate-200 rounded-xl overflow-hidden">
+                                <div class="bg-slate-100 px-3 py-2 border-b border-slate-200 flex flex-wrap gap-1.5">
+                                    <button onclick="switchCodeTab('br01')" id="ctab-br01" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-blue-600 text-white">1. JobPosting.cs (BR-01)</button>
+                                    <button onclick="switchCodeTab('br02')" id="ctab-br02" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-700 hover:bg-slate-200">2. Application.cs (BR-02)</button>
+                                    <button onclick="switchCodeTab('br03val')" id="ctab-br03val" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-700 hover:bg-slate-200">3. ScheduleValidator.cs</button>
+                                    <button onclick="switchCodeTab('br03h')" id="ctab-br03h" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-700 hover:bg-slate-200">4. RespondLinkHandler.cs (BR-03)</button>
+                                </div>
+
+                                <!-- Tab 1: BR-01 JobPosting -->
+                                <div id="cpanel-br01" class="code-panel bg-slate-950 text-slate-200 p-4 overflow-x-auto">
+                                    <div class="text-xs font-mono text-emerald-400 mb-2">// src/JobHub.Domain/Jobs/JobPosting.cs — Kiểm duyệt tin bắt buộc & Tái duyệt khi sửa trường trọng yếu (BR-01)</div>
+<pre><code>public sealed class JobPosting : BaseEntity
+{
+    public Guid EmployerId { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public decimal SalaryMin { get; private set; }
+    public decimal SalaryMax { get; private set; }
+    public string WorkLocation { get; private set; } = string.Empty;
+    public int Headcount { get; private set; }
+    public int HiredCount { get; private set; }
+    public JobStatus Status { get; private set; } = JobStatus.Draft;
+    public string? RejectReason { get; private set; }
+    public Guid? ApprovedBy { get; private set; }
+    public DateTimeOffset? ApprovedAt { get; private set; }
+    public DateTimeOffset ExpireDate { get; private set; }
+
+    public void Approve(Guid adminId, DateTimeOffset now)
+    {
+        if (Status != JobStatus.Pending)
+            throw new DomainException("BR-01: Chỉ có thể duyệt tin ở trạng thái PENDING.");
+
+        Status = JobStatus.Approved;
+        ApprovedBy = adminId;
+        ApprovedAt = now;
+        RejectReason = null;
+    }
+
+    public void Reject(string reason)
+    {
+        if (Status != JobStatus.Pending)
+            throw new DomainException("BR-01: Chỉ có thể từ chối tin ở trạng thái PENDING.");
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length &lt; 15)
+            throw new DomainException("BR-01: Lý do từ chối bắt buộc tối thiểu 15 ký tự.");
+
+        Status = JobStatus.Rejected;
+        RejectReason = reason.Trim();
+    }
+
+    public void UpdateDetails(string title, string description, decimal salaryMin,
+        decimal salaryMax, string workLocation, DateTimeOffset expireDate)
+    {
+        bool majorChanged = Title != title || Description != description
+            || SalaryMin != salaryMin || SalaryMax != salaryMax
+            || WorkLocation != workLocation;
+
+        Title = title; Description = description;
+        SalaryMin = salaryMin; SalaryMax = salaryMax;
+        WorkLocation = workLocation; ExpireDate = expireDate;
+
+        // BR-01: Sửa trường trọng yếu trên tin đã duyệt -> tự động quay về PENDING
+        if (Status == JobStatus.Approved &amp;&amp; majorChanged)
+        {
+            Status = JobStatus.Pending;
+            ApprovedBy = null;
+            ApprovedAt = null;
+        }
+    }
+}</code></pre>
+                                </div>
+
+                                <!-- Tab 2: BR-02 Application State Machine -->
+                                <div id="cpanel-br02" class="code-panel hidden bg-slate-950 text-slate-200 p-4 overflow-x-auto">
+                                    <div class="text-xs font-mono text-blue-400 mb-2">// src/JobHub.Domain/Applications/Application.cs — Máy trạng thái tuyến tính, chặn tuyệt đối nhảy cóc (BR-02)</div>
+<pre><code>public sealed class Application : BaseEntity
+{
+    private static readonly IReadOnlyDictionary&lt;ApplicationStatus, ApplicationStatus[]&gt; AllowedTransitions =
+        new Dictionary&lt;ApplicationStatus, ApplicationStatus[]&gt;
+        {
+            [ApplicationStatus.Applied]            = [ApplicationStatus.Screening],
+            [ApplicationStatus.Screening]          = [ApplicationStatus.InterviewInvited, ApplicationStatus.Rejected],
+            [ApplicationStatus.InterviewInvited]   = [ApplicationStatus.InterviewConfirmed, ApplicationStatus.Rejected],
+            [ApplicationStatus.InterviewConfirmed] = [ApplicationStatus.Hired, ApplicationStatus.Rejected],
+            [ApplicationStatus.Hired]              = [],
+            [ApplicationStatus.Rejected]           = []
+        };
+
+    public Guid JobId { get; private set; }
+    public Guid StudentId { get; private set; }
+    public ApplicationStatus CurrentStatus { get; private set; } = ApplicationStatus.Applied;
+    public string? RejectReason { get; private set; }
+
+    private readonly List&lt;ApplicationStatusLog&gt; _logs = [];
+    public IReadOnlyCollection&lt;ApplicationStatusLog&gt; Logs =&gt; _logs.AsReadOnly();
+
+    public void TransitionTo(ApplicationStatus targetStatus, Guid actorId, string? note, DateTimeOffset now)
+    {
+        if (!AllowedTransitions.TryGetValue(CurrentStatus, out var validNext) || !validNext.Contains(targetStatus))
+        {
+            throw new UnprocessableEntityException(
+                $"BR-02: Không thể chuyển trạng thái từ {CurrentStatus} sang {targetStatus}.");
+        }
+
+        var previous = CurrentStatus;
+        CurrentStatus = targetStatus;
+        if (targetStatus == ApplicationStatus.Rejected)
+            RejectReason = note;
+
+        _logs.Add(new ApplicationStatusLog(Id, previous, targetStatus, actorId, note, now));
+    }
+}</code></pre>
+                                </div>
+
+                                <!-- Tab 3: FluentValidation -->
+                                <div id="cpanel-br03val" class="code-panel hidden bg-slate-950 text-slate-200 p-4 overflow-x-auto">
+                                    <div class="text-xs font-mono text-amber-400 mb-2">// src/JobHub.Application/Features/Interviews/ScheduleInterview/ScheduleInterviewCommandValidator.cs</div>
+<pre><code>public sealed class ScheduleInterviewCommandValidator : AbstractValidator&lt;ScheduleInterviewCommand&gt;
+{
+    public ScheduleInterviewCommandValidator(TimeProvider timeProvider)
+    {
+        RuleFor(x =&gt; x.ApplicationId).NotEmpty();
+
+        // BR-03: Thời gian bắt đầu phỏng vấn phải cách hiện tại tối thiểu 6 giờ
+        RuleFor(x =&gt; x.StartTime)
+            .Must(start =&gt; start &gt;= timeProvider.GetUtcNow().AddHours(6))
+            .WithMessage("BR-03: Thời gian bắt đầu phỏng vấn phải cách thời điểm hiện tại ít nhất 6 giờ.");
+
+        RuleFor(x =&gt; x.DurationMins)
+            .Must(d =&gt; d is 15 or 30 or 45 or 60)
+            .WithMessage("Thời lượng phỏng vấn chỉ chấp nhận 15, 30, 45 hoặc 60 phút.");
+
+        RuleFor(x =&gt; x.Mode)
+            .Must(m =&gt; m is "ONLINE" or "OFFLINE")
+            .WithMessage("Hình thức phỏng vấn phải là ONLINE hoặc OFFLINE.");
+
+        RuleFor(x =&gt; x.LocationOrLink)
+            .NotEmpty().MaximumLength(500);
+    }
+}</code></pre>
+                                </div>
+
+                                <!-- Tab 4: Respond Interview Link Handler -->
+                                <div id="cpanel-br03h" class="code-panel hidden bg-slate-950 text-slate-200 p-4 overflow-x-auto">
+                                    <div class="text-xs font-mono text-purple-400 mb-2">// src/JobHub.Application/Features/Interviews/RespondInterviewLink/RespondInterviewLinkCommandHandler.cs</div>
+<pre><code>public sealed class RespondInterviewLinkCommandHandler(
+    IApplicationDbContext dbContext,
+    TimeProvider timeProvider) : IRequestHandler&lt;RespondInterviewLinkCommand, RespondInterviewResponse&gt;
+{
+    public async Task&lt;RespondInterviewResponse&gt; Handle(
+        RespondInterviewLinkCommand request, CancellationToken ct)
+    {
+        var now = timeProvider.GetUtcNow();
+        // Tra cứu bằng SHA-256 hash của Token (OWASP A02)
+        var tokenHash = ExpiringToken.ComputeSha256(request.RawToken);
+
+        var schedule = await dbContext.InterviewSchedules
+            .Include(s =&gt; s.Application)
+            .FirstOrDefaultAsync(s =&gt; s.ConfirmTokenHash == tokenHash, ct)
+            ?? throw new NotFoundException("Liên kết xác nhận không tồn tại.");
+
+        // Kiểm tra real-time nếu đã quá hạn expires_at (BR-03)
+        if (schedule.TokenStatus == TokenStatus.Active &amp;&amp; now &gt;= schedule.ExpiresAt)
+        {
+            schedule.MarkExpired();
+            await dbContext.SaveChangesAsync(ct);
+            throw new UnprocessableEntityException("BR-03: Liên kết xác nhận lịch phỏng vấn đã hết hạn.");
+        }
+
+        if (schedule.TokenStatus != TokenStatus.Active)
+            throw new UnprocessableEntityException("BR-03: Liên kết này đã được sử dụng hoặc không còn hiệu lực.");
+
+        switch (request.Decision)
+        {
+            case "CONFIRM":
+                schedule.Confirm(now);
+                schedule.Application.TransitionTo(
+                    ApplicationStatus.InterviewConfirmed, schedule.Application.StudentId, "SV xác nhận lịch PV", now);
+                break;
+
+            case "DECLINE":
+                schedule.Decline(now);
+                schedule.Application.TransitionTo(
+                    ApplicationStatus.Rejected, schedule.Application.StudentId, request.Reason ?? "SV từ chối PV", now);
+                break;
+
+            case "RESCHEDULE":
+                // BR-05: Tối đa 1 lần đề xuất đổi lịch
+                schedule.RequestReschedule(request.ProposedSlots!, now);
+                break;
+        }
+
+        await dbContext.SaveChangesAsync(ct);
+        return new RespondInterviewResponse(schedule.TokenStatus.ToString(), schedule.Application.CurrentStatus.ToString());
+    }
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 4: OWASP TOP 10 SECURITY HARDENING                -->
+                <!-- ========================================================= -->
+                <section id="sec-owasp-matrix" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-rose-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">4</span>
+                        <h2 class="text-2xl font-bold text-slate-900">Bảo mật Toàn diện theo Chuẩn OWASP Top 10</h2>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 bg-rose-50/50 flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-bold text-slate-900 text-base">4.1 Ma trận Kiểm soát Rủi ro OWASP Top 10 trên .NET 10</h3>
+                            <span class="text-xs font-mono text-rose-700 font-semibold">Zero-Trust API Defense</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs md:text-sm">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white">
+                                        <th class="py-3 px-4 font-semibold w-48">Mã OWASP</th>
+                                        <th class="py-3 px-4 font-semibold w-1/4">Nguy cơ trên Hệ thống Tuyển dụng</th>
+                                        <th class="py-3 px-4 font-semibold">Giải pháp Kỹ thuật Triển khai trên .NET 10</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 text-slate-700">
+                                    <tr>
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A01: Broken Access Control</td>
+                                        <td class="py-3 px-4">Doanh nghiệp A xem/duyệt hồ sơ của Doanh nghiệp B (IDOR), hoặc người dùng thường tự gọi API Admin để duyệt tin giả.</td>
+                                        <td class="py-3 px-4">Resource-based Authorization kiểm tra <code class="bg-slate-100 px-1 rounded">job.EmployerId == currentUser.UserId</code> trong mọi Handler. Khóa endpoint duyệt tin bằng Policy <code class="bg-slate-100 px-1 rounded">AdminOnly</code>.</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A02: Cryptographic Failures</td>
+                                        <td class="py-3 px-4">Lộ mật khẩu người dùng hoặc lộ Token xác nhận phỏng vấn trong DB backup / log hệ thống.</td>
+                                        <td class="py-3 px-4">Identity dùng <strong>PBKDF2-HMAC-SHA512</strong>. Token xác nhận phỏng vấn sinh bằng <code class="bg-slate-100 px-1 rounded">RandomNumberGenerator.GetHexString(64)</code> (256-bit entropy) và chỉ lưu bản băm <strong>SHA-256</strong> trong DB. Ép HTTPS/TLS 1.3 + HSTS.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A03: Injection</td>
+                                        <td class="py-3 px-4">SQL Injection qua thanh tìm kiếm việc làm hoặc Stored XSS qua mô tả công việc / lời nhắn ứng tuyển.</td>
+                                        <td class="py-3 px-4">EF Core 10 dùng 100% Parameterized Queries. Sanitize HTML mô tả tin tuyển dụng (loại bỏ thẻ <code class="bg-slate-100 px-1 rounded">&lt;script&gt;</code>, event handler) trước khi lưu và cấu hình header <code class="bg-slate-100 px-1 rounded">Content-Security-Policy</code>.</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A04: Insecure Design</td>
+                                        <td class="py-3 px-4">Nhảy cóc trạng thái hồ sơ (<span class="font-mono">APPLIED → HIRED</span>), gửi lại link cũ đã hết hạn, hoặc đặt lịch PV sát giờ.</td>
+                                        <td class="py-3 px-4">Máy trạng thái đóng gói cứng trong <code class="bg-slate-100 px-1 rounded">Application.TransitionTo()</code> (BR-02), công thức <code class="bg-slate-100 px-1 rounded">MIN(now+48h, start-4h)</code> và One-time Token (BR-03) kèm khóa lạc quan <code class="bg-slate-100 px-1 rounded">xmin</code>.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A05: Security Misconfiguration</td>
+                                        <td class="py-3 px-4">Lộ Stack Trace khi lỗi 500, bật Swagger trên Production hoặc mở CORS wildcard (<code class="bg-slate-100 px-1 rounded">*</code>).</td>
+                                        <td class="py-3 px-4">Chuẩn hóa lỗi trả về theo <strong>RFC 9457 ProblemDetails</strong> (ẩn chi tiết nội bộ ở Production), tắt Swagger khi <code class="bg-slate-100 px-1 rounded">!IsDevelopment()</code>, CORS Whitelist chặt chẽ và đầy đủ Security Headers.</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A06: Vulnerable Components</td>
+                                        <td class="py-3 px-4">Thư viện NuGet bên thứ ba tồn tại lỗ hổng bảo mật (CVE).</td>
+                                        <td class="py-3 px-4">Bật <code class="bg-slate-100 px-1 rounded">&lt;NuGetAudit&gt;true&lt;/NuGetAudit&gt;</code> và <code class="bg-slate-100 px-1 rounded">&lt;NuGetAuditLevel&gt;low&lt;/NuGetAuditLevel&gt;</code> trong <code class="bg-slate-100 px-1 rounded">Directory.Build.props</code> để fail build tự động nếu có CVE.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A07: Auth Failures</td>
+                                        <td class="py-3 px-4">Tấn công Brute-force dò mật khẩu tài khoản Admin/Doanh nghiệp hoặc dò Token xác nhận phỏng vấn.</td>
+                                        <td class="py-3 px-4">Identity Lockout (khóa 15 phút sau 5 lần sai), Rate Limiting riêng cho Auth (<code class="bg-slate-100 px-1 rounded">5 req/phút/IP</code>) và Public Token Verify (<code class="bg-slate-100 px-1 rounded">10 req/phút/IP</code>).</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A08: Software & Data Integrity</td>
+                                        <td class="py-3 px-4">Sinh viên tải lên tệp CV giả mạo định dạng (mã độc đổi đuôi <code class="bg-slate-100 px-1 rounded">.exe</code> thành <code class="bg-slate-100 px-1 rounded">.pdf</code>).</td>
+                                        <td class="py-3 px-4">Kiểm tra Magic Bytes đầu tệp (<code class="bg-slate-100 px-1 rounded">%PDF-</code>), giới hạn dung lượng ≤ 5MB, đổi tên tệp sang UUID ngẫu nhiên và lưu trên Object Storage tách biệt không cho phép thực thi.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A09: Security Logging & Monitoring</td>
+                                        <td class="py-3 px-4">Không truy vết được Admin nào đã duyệt tin lừa đảo hoặc lịch sử thay đổi trạng thái hồ sơ.</td>
+                                        <td class="py-3 px-4">Bảng bất biến <code class="bg-slate-100 px-1 rounded">application_status_logs</code>, trường <code class="bg-slate-100 px-1 rounded">approved_by/approved_at</code>, Structured Logging (Serilog) tự động che giấu Email, SĐT và Token trên URL.</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-3 px-4 font-mono font-bold text-rose-700">A10: Server-Side Request Forgery</td>
+                                        <td class="py-3 px-4">Kẻ tấn công chèn URL nội bộ (<code class="bg-slate-100 px-1 rounded">169.254.169.254</code>) vào webhook thông báo hoặc link phòng họp trực tuyến.</td>
+                                        <td class="py-3 px-4">Validate định dạng URL phòng họp (<code class="bg-slate-100 px-1 rounded">https://</code>), chặn giải IP nội bộ/loopback cho mọi outbound <code class="bg-slate-100 px-1 rounded">HttpClient</code> qua Domain Allowlist.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Security Middleware Code -->
+                    <div id="sec-owasp-code" class="scroll-mt-8 code-block-wrapper rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-lg">
+                        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400">
+                            <span>src/JobHub.WebApi/Middlewares/SecurityHardeningExtensions.cs — Rate Limiting & Security Headers</span>
+                            <button onclick="copyCode(this)" class="text-slate-300 hover:text-white bg-slate-800 px-2.5 py-1 rounded text-[11px]">Copy</button>
+                        </div>
+                        <pre class="p-4 overflow-x-auto text-slate-200"><code>public static class SecurityHardeningExtensions
+{
+    public static IServiceCollection AddOwaspSecurityPolicies(this IServiceCollection services)
+    {
+        // 1. Chống Brute-Force Đăng nhập & Quét Token phỏng vấn (OWASP A07)
+        services.AddRateLimiter(options =&gt;
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddFixedWindowLimiter("AuthStrictPolicy", opt =&gt;
+            {
+                opt.PermitLimit = 5;
+                opt.Window = TimeSpan.FromMinutes(1);
+                opt.QueueLimit = 0;
+            });
+            options.AddFixedWindowLimiter("InterviewTokenPolicy", opt =&gt;
+            {
+                opt.PermitLimit = 10;
+                opt.Window = TimeSpan.FromMinutes(1);
+                opt.QueueLimit = 0;
+            });
+            options.AddSlidingWindowLimiter("GeneralApiPolicy", opt =&gt;
+            {
+                opt.PermitLimit = 100;
+                opt.Window = TimeSpan.FromMinutes(1);
+                opt.SegmentsPerWindow = 4;
+            });
+        });
+
+        // 2. Chuẩn hóa ProblemDetails RFC 9457 (OWASP A05)
+        services.AddProblemDetails(options =&gt;
+        {
+            options.CustomizeProblemDetails = ctx =&gt;
+            {
+                ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier;
+            };
+        });
+
+        return services;
+    }
+
+    public static IApplicationBuilder UseOwaspSecurityHeaders(this IApplicationBuilder app)
+    {
+        return app.Use(async (context, next) =&gt;
+        {
+            var headers = context.Response.Headers;
+            headers["X-Content-Type-Options"] = "nosniff";
+            headers["X-Frame-Options"] = "DENY";
+            headers["Referrer-Policy"] = "no-referrer"; // Ngăn rò rỉ Confirm Token qua Referer header
+            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+            headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none';";
+            await next();
+        });
+    }
+}</code></pre>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 5: REST API ENDPOINTS & BACKGROUND JOBS           -->
+                <!-- ========================================================= -->
+                <section id="sec-api-endpoints" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">5</span>
+                        <h2 class="text-2xl font-bold text-slate-900">Danh mục REST API Endpoints & Background Workers</h2>
+                    </div>
+
+                    <!-- API Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+                            <h3 class="font-bold text-slate-900 text-base">5.1 Bảng Ánh xạ Endpoint → Controller Độc lập → MediatR Request</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white">
+                                        <th class="py-3 px-4 font-semibold">Method & Route</th>
+                                        <th class="py-3 px-4 font-semibold">Controller File (MVC)</th>
+                                        <th class="py-3 px-4 font-semibold">MediatR Request</th>
+                                        <th class="py-3 px-4 font-semibold">Policy / Auth</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 text-slate-700 font-mono">
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/auth/register</td>
+                                        <td class="py-2.5 px-4">RegisterController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">RegisterCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">AllowAnonymous (RateLimit: 5/m)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/auth/login</td>
+                                        <td class="py-2.5 px-4">LoginController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">LoginCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">AllowAnonymous (RateLimit: 5/m)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/auth/refresh</td>
+                                        <td class="py-2.5 px-4">RefreshTokenController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">RefreshTokenCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">AllowAnonymous (HttpOnly Cookie)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">GET</span> /api/v1/jobs</td>
+                                        <td class="py-2.5 px-4">GetPublicJobsController.cs</td>
+                                        <td class="py-2.5 px-4 text-indigo-700">GetPublicJobsQuery</td>
+                                        <td class="py-2.5 px-4 font-sans">AllowAnonymous (Chỉ APPROVED & còn hạn)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/employer/jobs</td>
+                                        <td class="py-2.5 px-4">CreateJobController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">CreateJobCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">EmployerOnly (Khởi tạo DRAFT/PENDING)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">PUT</span> /api/v1/employer/jobs/{id}</td>
+                                        <td class="py-2.5 px-4">UpdateJobController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">UpdateJobCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">EmployerOnly (BR-01 Re-review nếu sửa chính)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">GET</span> /api/v1/admin/jobs/queue</td>
+                                        <td class="py-2.5 px-4">GetModerationQueueController.cs</td>
+                                        <td class="py-2.5 px-4 text-indigo-700">GetModerationQueueQuery</td>
+                                        <td class="py-2.5 px-4 font-sans">AdminOnly (Hàng đợi PENDING FIFO)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">PATCH</span> /api/v1/admin/jobs/{id}/review</td>
+                                        <td class="py-2.5 px-4">ReviewJobController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">ReviewJobCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">AdminOnly (BR-01 Approve / Reject + Lý do)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/jobs/{id}/apply</td>
+                                        <td class="py-2.5 px-4">SubmitApplicationController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">SubmitApplicationCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">StudentOnly (BR-04 Chống trùng hồ sơ)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">GET</span> /api/v1/employer/jobs/{id}/applications</td>
+                                        <td class="py-2.5 px-4">GetJobApplicationsController.cs</td>
+                                        <td class="py-2.5 px-4 text-indigo-700">GetJobApplicationsQuery</td>
+                                        <td class="py-2.5 px-4 font-sans">EmployerOnly (Resource Owner Check)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">PATCH</span> /api/v1/employer/applications/{id}/status</td>
+                                        <td class="py-2.5 px-4">TransitionApplicationStatusController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">TransitionStatusCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">EmployerOnly (BR-02 Strict State Machine)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/employer/applications/{id}/interviews</td>
+                                        <td class="py-2.5 px-4">ScheduleInterviewController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">ScheduleInterviewCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">EmployerOnly (BR-03 Sinh Expiring Link)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/employer/applications/{id}/interviews/resend</td>
+                                        <td class="py-2.5 px-4">ResendInterviewLinkController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">ResendInterviewLinkCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">EmployerOnly (Khi link cũ Expired/Reschedule)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">GET</span> /api/v1/public/interviews/verify/{token}</td>
+                                        <td class="py-2.5 px-4">VerifyInterviewTokenController.cs</td>
+                                        <td class="py-2.5 px-4 text-indigo-700">VerifyInterviewTokenQuery</td>
+                                        <td class="py-2.5 px-4 font-sans">AllowAnonymous (RateLimit: 10/m)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">POST</span> /api/v1/public/interviews/respond/{token}</td>
+                                        <td class="py-2.5 px-4">RespondInterviewLinkController.cs</td>
+                                        <td class="py-2.5 px-4 text-blue-700">RespondInterviewLinkCommand</td>
+                                        <td class="py-2.5 px-4 font-sans">AllowAnonymous (BR-03 One-time Token)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Background Workers -->
+                    <div id="sec-background-jobs" class="scroll-mt-8 bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-4">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                            <i class="fa-solid fa-clock-rotate-left text-amber-600 mr-2"></i>5.2 Background Workers Tự động hóa Quy tắc Nghiệp vụ
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm">
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                                <div class="font-mono font-bold text-purple-700 mb-1">ExpireInterviewLinksJob.cs (BR-03)</div>
+                                <p class="text-slate-600 text-xs leading-relaxed">
+                                    Chạy định kỳ mỗi <strong>5 phút</strong> (<code class="bg-white px-1 rounded border">PeriodicTimer</code> trong .NET 10). Quét các bản ghi <code class="bg-white px-1 rounded border">interview_schedules</code> có <code class="bg-white px-1 rounded border">token_status = 'ACTIVE'</code> và <code class="bg-white px-1 rounded border">expires_at &lt;= Now</code>, chuyển sang <code class="bg-white px-1 rounded border">EXPIRED</code> và bắn sự kiện thông báo cho Doanh nghiệp để cấp lại link hoặc từ chối hồ sơ.
+                                </p>
+                            </div>
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                                <div class="font-mono font-bold text-blue-700 mb-1">CloseExpiredJobsJob.cs (BR-06)</div>
+                                <p class="text-slate-600 text-xs leading-relaxed">
+                                    Chạy định kỳ mỗi <strong>15 phút</strong>. Chuyển các tin tuyển dụng <code class="bg-white px-1 rounded border">APPROVED</code> đã quá <code class="bg-white px-1 rounded border">expire_date</code> sang trạng thái <code class="bg-white px-1 rounded border">CLOSED</code> để ngừng nhận hồ sơ mới (các hồ sơ đã nộp vẫn tiếp tục quy trình phỏng vấn bình thường).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 6: EXTERNAL INTEGRATIONS                          -->
+                <!-- ========================================================= -->
+                <section id="sec-integrations" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">6</span>
+                        <h2 class="text-2xl font-bold text-slate-900">Tích hợp Bên ngoài: Email/ICS, Lưu trữ CV & Outbound HTTP</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-envelope-open-text text-blue-600 mr-2"></i>6.1 Gửi Email Mời PV & Tệp Lịch .ICS
+                            </h3>
+                            <ul class="list-disc pl-5 space-y-1.5 text-slate-600 text-xs">
+                                <li>Khi <code class="bg-slate-100 px-1 rounded font-mono">InterviewScheduledDomainEvent</code> phát sinh, hệ thống gửi email bất đồng bộ chứa liên kết <code class="bg-slate-100 px-1 rounded font-mono">/interview/confirm/{rawToken}</code> kèm thời hạn đếm ngược.</li>
+                                <li>Khi sinh viên xác nhận (<code class="bg-slate-100 px-1 rounded font-mono">INTERVIEW_CONFIRMED</code>), <code class="bg-slate-100 px-1 rounded font-mono">IcsCalendarBuilder</code> tạo tệp <code class="bg-slate-100 px-1 rounded font-mono">invite.ics</code> (chuẩn RFC 5545) đính kèm email cho cả Sinh viên và Doanh nghiệp.</li>
+                                <li>Tất cả email gửi đi đều lưu trạng thái vào bảng <code class="bg-slate-100 px-1 rounded font-mono">outbox_messages</code> (Transactional Outbox Pattern) để chống mất thông báo khi SMTP gián đoạn.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-ban text-rose-600 mr-2"></i>6.2 Lưu trữ CV S3 & Outbound Allowlist (OWASP A10)
+                            </h3>
+                            <ul class="list-disc pl-5 space-y-1.5 text-slate-600 text-xs">
+                                <li>CV định dạng PDF được tải lên S3/MinIO qua Pre-signed URL sau khi Backend xác minh header <code class="bg-slate-100 px-1 rounded font-mono">%PDF-</code> và dung lượng ≤ 5MB. Tải xuống CV dùng Pre-signed URL sống 5 phút sau khi kiểm tra quyền sở hữu tin tuyển dụng.</li>
+                                <li>Mọi lời gọi ra ngoài (SMTP, S3, OAuth) đi qua <code class="bg-slate-100 px-1 rounded font-mono">IHttpClientFactory</code> kèm <code class="bg-slate-100 px-1 rounded font-mono">AllowlistHandler</code> đối chiếu <code class="bg-slate-100 px-1 rounded font-mono">Outbound:AllowedHosts</code>.</li>
+                                <li>Chặn dải IP loopback, private (<code class="bg-slate-100 px-1 rounded font-mono">10/8, 172.16/12, 192.168/16</code>) và link-local (<code class="bg-slate-100 px-1 rounded font-mono">169.254/16</code>) tại <code class="bg-slate-100 px-1 rounded font-mono">SocketsHttpHandler.ConnectCallback</code>.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 7: TESTING STRATEGY                               -->
+                <!-- ========================================================= -->
+                <section id="sec-testing" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">7</span>
+                        <h2 class="text-2xl font-bold text-slate-900">Chiến lược Kiểm thử (xUnit & Testcontainers)</h2>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                            <i class="fa-solid fa-vial-circle-check text-emerald-600 mr-2"></i>7.1 Ma trận Truy vết Test Case theo Business Rules & OWASP
+                        </h3>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white">
+                                        <th class="py-3 px-4 font-semibold w-28">Quy tắc</th>
+                                        <th class="py-3 px-4 font-semibold">Test case bắt buộc</th>
+                                        <th class="py-3 px-4 font-semibold w-36">Tầng kiểm thử</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 text-slate-700">
+                                    <tr><td class="py-2.5 px-4 font-mono font-bold text-blue-700">BR-01</td><td class="py-2.5 px-4">Tin ở trạng thái <code class="bg-slate-100 px-1 rounded">DRAFT/PENDING/REJECTED</code> không xuất hiện trên <code class="bg-slate-100 px-1 rounded">GET /api/v1/jobs</code>; từ chối thiếu lý do (&lt;15 ký tự) trả lỗi 400; sửa lương tin đã <code class="bg-slate-100 px-1 rounded">APPROVED</code> tự động đưa về <code class="bg-slate-100 px-1 rounded">PENDING</code>.</td><td class="py-2.5 px-4 font-mono">Unit + Integration</td></tr>
+                                    <tr class="bg-slate-50/70"><td class="py-2.5 px-4 font-mono font-bold text-blue-700">BR-02</td><td class="py-2.5 px-4">Chuyển từ <code class="bg-slate-100 px-1 rounded">APPLIED</code> sang <code class="bg-slate-100 px-1 rounded">INTERVIEW_INVITED</code> hoặc <code class="bg-slate-100 px-1 rounded">HIRED</code> bị chặn với HTTP 422; mọi bước chuyển hợp lệ đều ghi vào <code class="bg-slate-100 px-1 rounded">application_status_logs</code>.</td><td class="py-2.5 px-4 font-mono">Unit + Integration</td></tr>
+                                    <tr><td class="py-2.5 px-4 font-mono font-bold text-blue-700">BR-03</td><td class="py-2.5 px-4">Kiểm tra công thức <code class="bg-slate-100 px-1 rounded">MIN(now+48h, start-4h)</code> bằng <code class="bg-slate-100 px-1 rounded">FakeTimeProvider</code>; bấm xác nhận sau <code class="bg-slate-100 px-1 rounded">expires_at</code> trả HTTP 422 và đánh dấu <code class="bg-slate-100 px-1 rounded">EXPIRED</code>; bấm lại link đã <code class="bg-slate-100 px-1 rounded">USED</code> bị từ chối.</td><td class="py-2.5 px-4 font-mono">Unit + Integration</td></tr>
+                                    <tr class="bg-slate-50/70"><td class="py-2.5 px-4 font-mono font-bold text-blue-700">BR-04..06</td><td class="py-2.5 px-4">Nộp trùng 2 hồ sơ cùng tin bị chặn (409); đề xuất đổi lịch lần 2 bị chặn; tuyển đủ <code class="bg-slate-100 px-1 rounded">headcount</code> tự động chuyển tin sang <code class="bg-slate-100 px-1 rounded">CLOSED</code>.</td><td class="py-2.5 px-4 font-mono">Integration</td></tr>
+                                    <tr><td class="py-2.5 px-4 font-mono font-bold text-rose-700">Concurrency</td><td class="py-2.5 px-4">Cronjob đánh dấu <code class="bg-slate-100 px-1 rounded">EXPIRED</code> chạy đồng thời với request Sinh viên bấm <code class="bg-slate-100 px-1 rounded">CONFIRM</code> tại sát giây hết hạn: <code class="bg-slate-100 px-1 rounded">xmin</code> đảm bảo chỉ 1 giao dịch thắng, không bao giờ vừa <code class="bg-slate-100 px-1 rounded">EXPIRED</code> vừa <code class="bg-slate-100 px-1 rounded">INTERVIEW_CONFIRMED</code>.</td><td class="py-2.5 px-4 font-mono">Integration (Testcontainers)</td></tr>
+                                    <tr class="bg-slate-50/70"><td class="py-2.5 px-4 font-mono font-bold text-rose-700">OWASP A01/A07</td><td class="py-2.5 px-4">Employer A thao tác hồ sơ của Employer B nhận 403/404; Student gọi API duyệt tin nhận 403; dò token vượt quá 10 req/phút nhận 429.</td><td class="py-2.5 px-4 font-mono">Integration</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 8: OPERATIONS                                     -->
+                <!-- ========================================================= -->
+                <section id="sec-ops" class="scroll-mt-8 space-y-8">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">8</span>
+                        <h2 class="text-2xl font-bold text-slate-900">Cấu hình, Triển khai & Giám sát</h2>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                            <i class="fa-solid fa-sliders text-indigo-600 mr-2"></i>8.1 Biến Cấu hình theo Môi trường
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+                                        <th class="py-2.5 px-3 font-bold">Khóa</th>
+                                        <th class="py-2.5 px-3 font-bold">Bắt buộc</th>
+                                        <th class="py-2.5 px-3 font-bold">Ghi chú</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 text-slate-700 font-mono">
+                                    <tr><td class="py-2 px-3">ConnectionStrings__Default</td><td class="py-2 px-3 font-sans">Có</td><td class="py-2 px-3 font-sans">Chuỗi kết nối PostgreSQL lấy từ Secret Manager / Vault; không commit vào Git.</td></tr>
+                                    <tr><td class="py-2 px-3">Jwt__SecretKey</td><td class="py-2 px-3 font-sans">Có</td><td class="py-2 px-3 font-sans">Tối thiểu 32 ký tự ngẫu nhiên; xoay vòng định kỳ 90 ngày.</td></tr>
+                                    <tr><td class="py-2 px-3">Frontend__ConfirmInterviewBaseUrl</td><td class="py-2 px-3 font-sans">Có</td><td class="py-2 px-3 font-sans">Domain gốc để sinh URL xác nhận lịch phỏng vấn gửi qua email.</td></tr>
+                                    <tr><td class="py-2 px-3">Cors__AllowedOrigins__N</td><td class="py-2 px-3 font-sans">Có</td><td class="py-2 px-3 font-sans">Danh sách origin chính xác của Frontend, tuyệt đối không dùng <code class="bg-slate-100 px-1 rounded">*</code>.</td></tr>
+                                    <tr><td class="py-2 px-3">Outbound__AllowedHosts__N</td><td class="py-2 px-3 font-sans">Có</td><td class="py-2 px-3 font-sans">Chỉ cho phép domain SMTP server và S3/MinIO endpoint.</td></tr>
+                                    <tr><td class="py-2 px-3">ForwardedHeaders__KnownProxies__N</td><td class="py-2 px-3 font-sans">Khi sau Nginx/Cloudflare</td><td class="py-2 px-3 font-sans">Đảm bảo Rate Limiter nhận diện đúng IP thực của client.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-heart-pulse text-emerald-600 mr-2"></i>8.2 Health Check & Giám sát (OWASP A09)
+                            </h3>
+                            <ul class="list-disc pl-5 space-y-1.5 text-slate-600 text-xs">
+                                <li><code class="bg-slate-100 px-1 rounded font-mono">/health/live</code> kiểm tra tiến trình; <code class="bg-slate-100 px-1 rounded font-mono">/health/ready</code> kiểm tra kết nối PostgreSQL qua <code class="bg-slate-100 px-1 rounded font-mono">AspNetCore.HealthChecks.NpgSql</code>.</li>
+                                <li>Serilog xuất JSON ra stdout kèm <code class="bg-slate-100 px-1 rounded font-mono">traceId</code>; cấu hình Redaction che giấu Email, SĐT và <code class="bg-slate-100 px-1 rounded font-mono">confirm_token</code> trên URL request log.</li>
+                                <li>Metrics OpenTelemetry: số tin chờ duyệt tồn đọng, tỷ lệ xác nhận vs hết hạn link phỏng vấn, số lỗi <code class="bg-slate-100 px-1 rounded font-mono">422</code> vi phạm luồng trạng thái.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center">
+                                <i class="fa-solid fa-rocket text-blue-600 mr-2"></i>8.3 CI/CD & Khóa Phân tán cho Cronjob
+                            </h3>
+                            <ul class="list-disc pl-5 space-y-1.5 text-slate-600 text-xs">
+                                <li>Pipeline: <code class="bg-slate-100 px-1 rounded font-mono">dotnet restore</code> (NuGetAudit) → <code class="bg-slate-100 px-1 rounded font-mono">dotnet build -warnaserror</code> → <code class="bg-slate-100 px-1 rounded font-mono">dotnet test</code> → <code class="bg-slate-100 px-1 rounded font-mono">ef migrations bundle</code> → Deploy.</li>
+                                <li>Khi scale nhiều container API, hai job nền (<code class="bg-slate-100 px-1 rounded font-mono">ExpireInterviewLinksJob</code> & <code class="bg-slate-100 px-1 rounded font-mono">CloseExpiredJobsJob</code>) sử dụng <code class="bg-slate-100 px-1 rounded font-mono">pg_try_advisory_lock</code> để đảm bảo chỉ 1 node thực thi tại mỗi chu kỳ.</li>
+                                <li>Toàn bộ thời gian lưu trong PostgreSQL dạng <code class="bg-slate-100 px-1 rounded font-mono">timestamptz</code> (UTC) và quy đổi sang <code class="bg-slate-100 px-1 rounded font-mono">Asia/Ho_Chi_Minh</code> ở tầng hiển thị.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Roadmap -->
+                    <div id="sec-roadmap" class="scroll-mt-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 bg-amber-50/60">
+                            <h3 class="font-bold text-slate-900 text-base">8.4 Lộ trình Hoàn thiện & Mở rộng Kỹ thuật (P0 → P2)</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white">
+                                        <th class="py-3 px-4 font-semibold w-20">Ưu tiên</th>
+                                        <th class="py-3 px-4 font-semibold">Hạng mục Kỹ thuật</th>
+                                        <th class="py-3 px-4 font-semibold">Mục tiêu & Giá trị</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 text-slate-700">
+                                    <tr><td class="py-2.5 px-4 font-mono font-bold text-rose-700">P0</td><td class="py-2.5 px-4">Transactional Outbox + Hangfire/Worker gửi Email mời PV</td><td class="py-2.5 px-4">Đảm bảo 100% link xác nhận có thời hạn đến tay sinh viên kịp thời trước mốc 48h / -4h.</td></tr>
+                                    <tr class="bg-slate-50/70"><td class="py-2.5 px-4 font-mono font-bold text-rose-700">P0</td><td class="py-2.5 px-4">PostgreSQL Advisory Lock cho <code class="bg-slate-100 px-1 rounded font-mono">ExpireInterviewLinksJob</code></td><td class="py-2.5 px-4">Tránh gửi trùng email cảnh báo hết hạn cho doanh nghiệp khi chạy đa node.</td></tr>
+                                    <tr><td class="py-2.5 px-4 font-mono font-bold text-amber-700">P1</td><td class="py-2.5 px-4">Tích hợp SignalR Real-time Notification</td><td class="py-2.5 px-4">Cập nhật ngay lập tức trên Dashboard Doanh nghiệp khi Sinh viên bấm xác nhận lịch PV.</td></tr>
+                                    <tr class="bg-slate-50/70"><td class="py-2.5 px-4 font-mono font-bold text-sky-700">P2</td><td class="py-2.5 px-4">PostgreSQL Full-Text Search (pg_trgm + unaccent generated column)</td><td class="py-2.5 px-4">Tìm kiếm việc làm theo từ khóa tiếng Việt không dấu tốc độ cao khi dữ liệu &gt; 50.000 tin.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Document Footer -->
+                <footer class="pt-8 border-t border-slate-200 text-center text-xs text-slate-400 pb-12">
+                    <p>Technical Specification — JobHub Part-time Job Portal Backend (.NET 10 Clean Architecture • CQRS • PostgreSQL • MS Identity • OWASP Top 10).</p>
+                </footer>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom Toast -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center space-x-2.5 text-xs">
+            <i class="fa-solid fa-check-circle text-emerald-400"></i>
+            <span id="toastMsg">Đã sao chép mã nguồn!</span>
+        </div>
+    </div>
+
+    <script>
+        // 1. Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: {
+                primaryColor: '#eff6ff',
+                primaryTextColor: '#1e3a8a',
+                primaryBorderColor: '#3b82f6',
+                lineColor: '#64748b',
+                secondaryColor: '#fef3c7',
+                tertiaryColor: '#f8fafc'
+            }
+        });
+
+        // 2. Mobile Sidebar Toggle
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+
+        function toggleMobileMenu() {
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+        mobileBtn.addEventListener('click', toggleMobileMenu);
+        backdrop.addEventListener('click', toggleMobileMenu);
+
+        document.querySelectorAll('#sidebarNav a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 1024) toggleMobileMenu();
+            });
+        });
+
+        // 3. Sidebar Quick Filter
+        document.getElementById('navSearch').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase().trim();
+            document.querySelectorAll('#sidebarNav li').forEach(li => {
+                li.style.display = li.textContent.toLowerCase().includes(term) ? 'block' : 'none';
+            });
+        });
+
+        // 4. ScrollSpy Active Link
+        const sections = document.querySelectorAll('section[id], div[id^="sec-"]');
+        const navLinks = document.querySelectorAll('.sidebar-link');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(sec => {
+                if (window.scrollY >= sec.offsetTop - 130) {
+                    current = sec.getAttribute('id');
+                }
+            });
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === `#${current}`) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // 5. Code Tabs Switcher
+        function switchCodeTab(name) {
+            document.querySelectorAll('.code-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`cpanel-${name}`).classList.remove('hidden');
+
+            document.querySelectorAll('.code-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('text-slate-700');
+            });
+            const active = document.getElementById(`ctab-${name}`);
+            active.classList.remove('text-slate-700');
+            active.classList.add('bg-blue-600', 'text-white');
+        }
+
+        // 6. Copy Code Helper
+        function copyCode(btn) {
+            const code = btn.closest('.code-block-wrapper').querySelector('code').innerText;
+            navigator.clipboard.writeText(code);
+            const box = document.getElementById('toastBox');
+            box.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => box.classList.add('translate-y-20', 'opacity-0'), 2200);
+        }
+    </script>
+</body>
+</html>

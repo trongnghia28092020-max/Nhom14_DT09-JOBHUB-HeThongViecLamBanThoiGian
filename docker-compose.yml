@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: jobhub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - jobhub-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: jobhub-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_WEB_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+
+  webapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jobhub-webapi
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      Jwt__Issuer: ${JWT_ISSUER:-JobHub}
+      Jwt__Audience: ${JWT_AUDIENCE:-JobHub.Client}
+      BootstrapAdmin__Email: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BootstrapAdmin__Password: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      BootstrapAdmin__FullName: ${BOOTSTRAP_ADMIN_FULL_NAME:-}
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS:-no-reply@jobhub.local}
+      Smtp__FromName: JobHub
+      Smtp__EnableSsl: "false"
+      Frontend__InterviewConfirmationUrl: ${INTERVIEW_CONFIRMATION_URL:-https://localhost:7230/interviews/confirm}
+      Cors__AllowedOrigins__0: ${CORS_ORIGIN_0:-https://localhost:7230}
+      Cors__AllowedOrigins__1: ${CORS_ORIGIN_1:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:${API_PORT:-5259}:8080"
+    volumes:
+      - jobhub-data-protection-keys:/home/app/.aspnet/DataProtection-Keys
+
+volumes:
+  jobhub-postgres-data:
+  jobhub-data-protection-keys:

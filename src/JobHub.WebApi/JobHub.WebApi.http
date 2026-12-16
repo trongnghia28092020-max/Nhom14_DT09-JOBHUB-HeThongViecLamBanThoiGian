@@ -1,0 +1,147 @@
+@JobHub.WebApi_HostAddress = http://127.0.0.1:5260
+@employerEmail = employer@example.com
+@studentEmail = student@example.com
+@demoPassword = ChangeMe123!
+@adminEmail = admin@example.com
+@adminPassword = {{demoPassword}}
+
+### Mặc định dùng API chạy bằng Visual Studio (5260); nếu dùng Docker, đổi port thành 5259.
+### Chỉ chạy Register khi tài khoản chưa tồn tại; nếu đăng ký trả 409, bỏ qua và chạy Login.
+### Đăng ký tài khoản Employer mẫu
+# @name registerEmployer
+POST {{JobHub.WebApi_HostAddress}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{employerEmail}}",
+  "password": "{{demoPassword}}",
+  "fullName": "JobHub Employer",
+  "phoneNumber": "0900000001",
+  "accountType": "Employer",
+  "companyName": "JobHub Demo Company",
+  "taxCode": "JOBHUB-DEMO-001"
+}
+
+### Đăng nhập Employer và lấy access token
+# @name loginEmployer
+POST {{JobHub.WebApi_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{employerEmail}}",
+  "password": "{{demoPassword}}"
+}
+
+### Tạo bài đăng ở trạng thái PENDING (BR-01)
+# Nếu nhận 401, chạy lại Login Employer rồi chạy request này.
+# @name createJob
+POST {{JobHub.WebApi_HostAddress}}/api/v1/employer/jobs
+Authorization: Bearer {{loginEmployer.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "title": "Part-time .NET Developer",
+  "description": "Build and maintain JobHub features with the engineering team.",
+  "shiftType": "WEEKEND",
+  "salaryMin": 80000,
+  "salaryMax": 150000,
+  "workLocation": "Ho Chi Minh City",
+  "headcount": 2,
+  "expireDate": "2030-12-31T23:59:00+07:00",
+  "submitForReview": true
+}
+
+### Đăng ký tài khoản Student mẫu
+# Nếu tài khoản đã tồn tại, bỏ qua request này và chạy request login bên dưới.
+# @name registerStudent
+POST {{JobHub.WebApi_HostAddress}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{studentEmail}}",
+  "password": "{{demoPassword}}",
+  "fullName": "JobHub Student",
+  "phoneNumber": "0900000002",
+  "accountType": "Student",
+  "companyName": null,
+  "taxCode": null
+}
+
+### Đăng nhập Student và lấy access token
+# @name loginStudent
+POST {{JobHub.WebApi_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{studentEmail}}",
+  "password": "{{demoPassword}}"
+}
+
+### Admin không tự đăng ký: cần cấu hình BootstrapAdmin trong User Secrets/.env rồi khởi động lại API trước khi đăng nhập.
+# @name loginAdmin
+POST {{JobHub.WebApi_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Duyệt bài đăng (BR-01)
+# @name approveJob
+PATCH {{JobHub.WebApi_HostAddress}}/api/v1/admin/jobs/{{createJob.response.body.$.jobId}}/review
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "action": "Approve",
+  "rejectReason": null
+}
+
+### Ứng tuyển vào bài đăng (BR-02)
+# @name submitApplication
+POST {{JobHub.WebApi_HostAddress}}/api/v1/jobs/{{createJob.response.body.$.jobId}}/apply
+Authorization: Bearer {{loginStudent.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "cvUrl": "https://example.com/cv/student-demo.pdf",
+  "availableShifts": ["WEEKEND", "EVENING"],
+  "introductionMessage": "I would like to join the JobHub demo team."
+}
+
+### Chuyển trạng thái APPLIED -> SCREENING (BR-02)
+# @name moveToScreening
+PATCH {{JobHub.WebApi_HostAddress}}/api/v1/employer/applications/{{submitApplication.response.body.$.applicationId}}/status
+Authorization: Bearer {{loginEmployer.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "targetStatus": "Screening",
+  "note": "CV passed the initial screening."
+}
+
+### Chuyển trạng thái SCREENING -> INTERVIEW_INVITED (BR-02)
+# @name inviteToInterview
+PATCH {{JobHub.WebApi_HostAddress}}/api/v1/employer/applications/{{submitApplication.response.body.$.applicationId}}/status
+Authorization: Bearer {{loginEmployer.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "targetStatus": "InterviewInvited",
+  "note": "Invite the student to an interview."
+}
+
+### Đặt lịch phỏng vấn, ít nhất 6 giờ trong tương lai (BR-03)
+# @name scheduleInterview
+POST {{JobHub.WebApi_HostAddress}}/api/v1/employer/applications/{{submitApplication.response.body.$.applicationId}}/interviews
+Authorization: Bearer {{loginEmployer.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "startTime": "2030-06-15T09:00:00+07:00",
+  "durationMins": 30,
+  "mode": "ONLINE",
+  "locationOrLink": "https://meet.example.com/jobhub-demo-interview",
+  "interviewerContact": "hr@example.com"
+}
